@@ -450,8 +450,15 @@ def exportar(base, prevision, cal, verif):
     desde = (HOY - dt.timedelta(days=75)).isoformat()
     cuartos = leer_cuartos()
     if prevision:                       # copia para no tocar la previsión congelada
-        prevision = {**prevision, "dias": [{**d, "real_cuartos": cuartos.get(d["fecha"]) if d.get("real_horas") else None}
-                                           for d in prevision["dias"]]}
+        def con_real(d):
+            # si el precio real de ese día se ha publicado DESPUÉS de emitir la previsión, se añade aquí
+            # (solo a la copia que va al visor; el JSON congelado no se toca y la verificación no cambia)
+            rh = d.get("real_horas")
+            if not rh:
+                p = base.precio.get(d["fecha"])
+                rh = [round(x, 2) for x in p] if p and all(x is not None for x in p) else None
+            return {**d, "real_horas": rh, "real_cuartos": cuartos.get(d["fecha"]) if rh else None}
+        prevision = {**prevision, "dias": [con_real(d) for d in prevision["dias"]]}
     historico = []
     for f in sorted(base.precio):
         if f < desde or f > HOY.isoformat():
