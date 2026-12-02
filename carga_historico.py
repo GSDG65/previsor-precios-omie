@@ -63,6 +63,8 @@ def cargar_omie():
             precios.update(r)
             if not r and d <= HOY:
                 log(f"   ! {d} sin datos")
+            elif not r:
+                log(f"   ! {d} (mañana): OMIE aún no ha publicado su fichero; se intentará con ENTSO-E")
         except Exception as e:
             log(f"   ! {d}: {e}")
         if i % 50 == 0:
@@ -242,6 +244,38 @@ def cargar_entsoe(rapido=False):
         cargar_nuclear_indisponible(tok)
     except Exception as e:
         log(f"   ! nuclear (indisponibilidades): {e}")
+
+    respaldo_precio_espana(tramos, consulta)
+
+def respaldo_precio_espana(tramos, consulta, dias_atras=10):
+    """Si OMIE no ha colgado en su web el fichero de algún día reciente (hasta mañana), se toma el precio
+    español del mercado diario de ENTSO-E: es el mismo resultado de la casación. OMIE sigue siendo la fuente
+    principal; los cuartos de hora de esos días se recuperan de OMIE cuando publique el fichero."""
+    try:
+        precios = leer_ancho("precios_omie_horario.csv")
+        manana = HOY + dt.timedelta(days=1)
+        completo = lambda f: bool(precios.get(f)) and None not in precios[f]
+        faltan = [d for d in rango_fechas(HOY - dt.timedelta(days=dias_atras), manana) if not completo(d.isoformat())]
+        if not faltan:
+            return
+        nuevos = {}
+        for a, b in tramos(min(faltan), max(faltan)):
+            nuevos.update(utc_a_ancho(consulta(a, b, "price.amount", documentType="A44",
+                                               in_Domain=ZONA_ES, out_Domain=ZONA_ES)))
+        puestos = []
+        for d in faltan:
+            f = d.isoformat()
+            v = nuevos.get(f)
+            if v and None not in v:
+                precios[f] = v
+                puestos.append(f)
+        if puestos:
+            escribir_ancho("precios_omie_horario.csv", precios)
+            log(f"   precio España tomado de ENTSO-E (OMIE no lo tenía publicado): {', '.join(puestos)}")
+        if not completo(manana.isoformat()):
+            log(f"   ! sin precio de mañana ({manana}) ni en OMIE ni en ENTSO-E")
+    except Exception as e:
+        log(f"   ! respaldo precio España (ENTSO-E): {e}")
 
 def cargar_nuclear_indisponible(tok):
     """espana_nuclear_indisponible.csv: MW nucleares no disponibles por hora (paradas programadas y averías
