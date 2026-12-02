@@ -55,8 +55,8 @@ def cargar_omie():
         versiones = {}
 
     hasta = HOY + dt.timedelta(days=1)          # incluye D+1 si ya está publicado
-    # pendientes: días sin precio y días recientes sin cuartos de hora, que son los que se rellenaron con
-    # ENTSO-E porque OMIE no tenía el fichero; en cuanto OMIE lo publique, su dato sustituye al de ENTSO-E
+    # pendientes: días sin precio y días recientes sin cuartos de hora (los que quedaron solo con precio
+    # horario); en cuanto OMIE publique el fichero de esos días, su dato sustituye al anterior
     cuartos = leer_cuartos()
     reciente = HOY - dt.timedelta(days=10)
     pendientes = [d for d in rango_fechas(FECHA_INICIO, hasta)
@@ -251,12 +251,18 @@ def cargar_entsoe(rapido=False):
     except Exception as e:
         log(f"   ! nuclear (indisponibilidades): {e}")
 
-    respaldo_precio_espana(tramos, consulta)
+    def precio_es_xml(a, b):
+        # contrato A01 = solo mercado diario; sin él ENTSO-E mezcla las subastas intradiarias (IDA)
+        x = descargar(entsoe_url(tok, a, b, documentType="A44", in_Domain=ZONA_ES, out_Domain=ZONA_ES,
+                                 **{"contract_MarketAgreement.type": "A01"}), intentos=3)
+        time.sleep(1)
+        return x
+    respaldo_precio_espana(tramos, precio_es_xml)
 
-def respaldo_precio_espana(tramos, consulta, dias_atras=10):
+def respaldo_precio_espana(tramos, precio_es_xml, dias_atras=10):
     """Si OMIE no ha colgado en su web el fichero de algún día reciente (hasta mañana), se toma el precio
-    español del mercado diario de ENTSO-E: es el mismo resultado de la casación. OMIE sigue siendo la fuente
-    principal; los cuartos de hora de esos días se recuperan de OMIE cuando publique el fichero."""
+    español del mercado diario de ENTSO-E (solo contrato A01, sin subastas intradiarias): es el mismo
+    resultado de la casación, con sus 96 cuartos de hora. OMIE sigue siendo la fuente principal."""
     try:
         precios = leer_ancho("precios_omie_horario.csv")
         manana = HOY + dt.timedelta(days=1)
@@ -267,21 +273,23 @@ def respaldo_precio_espana(tramos, consulta, dias_atras=10):
                   if not completo(d.isoformat()) or d.isoformat() not in cuartos]
         if not faltan:
             return
-        nuevos = {}
+        nuevos, nuevos_q = {}, {}
         for a, b in tramos(min(faltan), max(faltan)):
-            # contrato A01 = solo mercado diario; sin él ENTSO-E mezcla las subastas intradiarias (IDA)
-            nuevos.update(utc_a_ancho(consulta(a, b, "price.amount", documentType="A44",
-                                               in_Domain=ZONA_ES, out_Domain=ZONA_ES,
-                                               **{"contract_MarketAgreement.type": "A01"})))
+            x = precio_es_xml(a, b)
+            nuevos.update(utc_a_ancho(parsear_entsoe(x, "price.amount")))
+            nuevos_q.update(utc_a_cuartos(parsear_entsoe(x, "price.amount", cuartos=True)))
         puestos = []
         for d in faltan:
             f = d.isoformat()
-            v = nuevos.get(f)
-            if v and None not in v and precios.get(f) != v:
-                precios[f] = v
-                puestos.append(f)
+            v, q = nuevos.get(f), nuevos_q.get(f)
+            if v and None not in v:
+                precios[f] = [round(x, 2) for x in v]
+                if q and None not in q:
+                    cuartos[f] = [round(x, 2) for x in q]          # así el visor muestra máx./mín. de 15 min
+                puestos.append(f + ("" if q else " (solo horario)"))
         if puestos:
             escribir_ancho("precios_omie_horario.csv", precios)
+            escribir_cuartos({**leer_cuartos(), **{f: cuartos[f] for f in cuartos if f in nuevos_q}})
             log(f"   precio España tomado de ENTSO-E (OMIE no lo tenía publicado): {', '.join(puestos)}")
         if not completo(manana.isoformat()):
             log(f"   ! sin precio de mañana ({manana}) ni en OMIE ni en ENTSO-E")

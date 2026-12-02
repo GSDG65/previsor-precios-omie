@@ -397,9 +397,10 @@ def utc_a_local(t):
     fin = _ultimo_domingo(t.year, 10).replace(hour=1)
     return t + dt.timedelta(hours=2 if ini <= t < fin else 1)
 
-def parsear_entsoe(xml, campo, solo_generacion=False):
+def parsear_entsoe(xml, campo, solo_generacion=False, cuartos=False):
     """{hora UTC: media} de un documento de ENTSO-E (campo 'price.amount' o 'quantity').
-    Admite resoluciones de 15/30/60 min y curvas A03 (posiciones omitidas = valor anterior)."""
+    Admite resoluciones de 15/30/60 min y curvas A03 (posiciones omitidas = valor anterior).
+    Con cuartos=True devuelve {instante UTC de cada 15 min: valor}, solo de los periodos de 15 min."""
     import xml.etree.ElementTree as ET
     raiz = ET.fromstring(xml)
     ns = raiz.tag.split("}")[0] + "}" if raiz.tag.startswith("{") else ""
@@ -419,7 +420,7 @@ def parsear_entsoe(xml, campo, solo_generacion=False):
         ini = dt.datetime.strptime(per.findtext(f"{ns}timeInterval/{ns}start"), "%Y-%m-%dT%H:%MZ")
         fin = dt.datetime.strptime(per.findtext(f"{ns}timeInterval/{ns}end"), "%Y-%m-%dT%H:%MZ")
         paso = {"PT15M": 15, "PT30M": 30, "PT60M": 60}.get(per.findtext(f"{ns}resolution"))
-        if not paso:
+        if not paso or (cuartos and paso != 15):
             continue
         pts = {}
         for p in per.findall(f"{ns}Point"):
@@ -433,7 +434,7 @@ def parsear_entsoe(xml, campo, solo_generacion=False):
             if v is None:
                 continue
             t = ini + dt.timedelta(minutes=paso * (i - 1))
-            acum.setdefault(t.replace(minute=0), []).append(v)
+            acum.setdefault(t if cuartos else t.replace(minute=0), []).append(v)
     return {h: sum(v) / len(v) for h, v in acum.items()}
 
 def parsear_indisponibilidades(contenido):
@@ -507,6 +508,13 @@ def indisponible_horario(mensajes, psr="B14"):
         for h, v in u.items():
             total[h] = total.get(h, 0.0) + v
     return total
+
+def utc_a_cuartos(serie):
+    """{instante UTC de 15 min: valor} → {fecha local: [96 cuartos]} (92/100 en cambio de hora), solo días completos."""
+    por_dia = {}
+    for t in sorted(serie):
+        por_dia.setdefault(utc_a_local(t).date().isoformat(), []).append(serie[t])
+    return {f: v for f, v in por_dia.items() if len(v) in (92, 96, 100)}
 
 def utc_a_ancho(serie):
     """{hora UTC: valor} → {fecha local: [24]} solo con los días completos (23/24/25 horas)."""
