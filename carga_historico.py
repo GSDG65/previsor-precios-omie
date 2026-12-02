@@ -55,7 +55,12 @@ def cargar_omie():
         versiones = {}
 
     hasta = HOY + dt.timedelta(days=1)          # incluye D+1 si ya está publicado
-    pendientes = [d for d in rango_fechas(FECHA_INICIO, hasta) if d.isoformat() not in precios]
+    # pendientes: días sin precio y días recientes sin cuartos de hora, que son los que se rellenaron con
+    # ENTSO-E porque OMIE no tenía el fichero; en cuanto OMIE lo publique, su dato sustituye al de ENTSO-E
+    cuartos = leer_cuartos()
+    reciente = HOY - dt.timedelta(days=10)
+    pendientes = [d for d in rango_fechas(FECHA_INICIO, hasta)
+                  if d.isoformat() not in precios or (d >= reciente and d.isoformat() not in cuartos)]
     log(f"   días pendientes: {len(pendientes)}")
     for i, d in enumerate(pendientes, 1):
         try:
@@ -207,7 +212,8 @@ def cargar_entsoe(rapido=False):
     SERIES = [
         # fichero, etiqueta, último día, función (a, b) -> {hora UTC: valor}, decimales
         ("francia_precio_horario.csv", "precio Francia", 1,
-         lambda a, b: consulta(a, b, "price.amount", documentType="A44", in_Domain=ZONA_FR, out_Domain=ZONA_FR), 2),
+         lambda a, b: consulta(a, b, "price.amount", documentType="A44", in_Domain=ZONA_FR, out_Domain=ZONA_FR,
+                              **{"contract_MarketAgreement.type": "A01"}), 2),
         ("francia_demanda_horaria.csv", "demanda Francia", 0,
          lambda a, b: consulta(a, b, "quantity", documentType="A65", processType="A16", outBiddingZone_Domain=ZONA_FR), 0),
         ("intercambio_es_fr_horario.csv", "intercambio ES→FR", 0,
@@ -254,19 +260,24 @@ def respaldo_precio_espana(tramos, consulta, dias_atras=10):
     try:
         precios = leer_ancho("precios_omie_horario.csv")
         manana = HOY + dt.timedelta(days=1)
+        cuartos = {**leer_cuartos(), **CUARTOS}
         completo = lambda f: bool(precios.get(f)) and None not in precios[f]
-        faltan = [d for d in rango_fechas(HOY - dt.timedelta(days=dias_atras), manana) if not completo(d.isoformat())]
+        # sin precio, o con precio pero sin cuartos de hora (no viene de OMIE): se pide a ENTSO-E
+        faltan = [d for d in rango_fechas(HOY - dt.timedelta(days=dias_atras), manana)
+                  if not completo(d.isoformat()) or d.isoformat() not in cuartos]
         if not faltan:
             return
         nuevos = {}
         for a, b in tramos(min(faltan), max(faltan)):
+            # contrato A01 = solo mercado diario; sin él ENTSO-E mezcla las subastas intradiarias (IDA)
             nuevos.update(utc_a_ancho(consulta(a, b, "price.amount", documentType="A44",
-                                               in_Domain=ZONA_ES, out_Domain=ZONA_ES)))
+                                               in_Domain=ZONA_ES, out_Domain=ZONA_ES,
+                                               **{"contract_MarketAgreement.type": "A01"})))
         puestos = []
         for d in faltan:
             f = d.isoformat()
             v = nuevos.get(f)
-            if v and None not in v:
+            if v and None not in v and precios.get(f) != v:
                 precios[f] = v
                 puestos.append(f)
         if puestos:
