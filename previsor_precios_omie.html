@@ -74,6 +74,11 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
 .pill{font-size:11px;color:var(--muted)}
 .leyenda .pill::before{display:none}
 .vista{display:none} .vista.on{display:block}
+.cform{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--ink2)}
+.cform input[type=date]{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.cform button{font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
+.cform button.prim{background:var(--band);border-color:var(--band);color:#fff;font-weight:600}
+.cform .atajos{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:900px){.dias{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}}
 </style>
 </head>
@@ -88,6 +93,7 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
   <button data-v="detalle">Detalle del día</button>
   <button data-v="verif">Previsión vs. realidad</button>
   <button data-v="modelo">Fiabilidad del modelo</button>
+  <button data-v="consulta">Consulta de precios</button>
 </nav>
 <main>
   <div id="sinDatos" class="vacio" style="display:none">
@@ -153,6 +159,33 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
       <p class="nota">Elige un día con precio real conocido. <select id="selVerif"></select></p>
       <div class="chart" id="chVerif"></div>
       <div class="leyenda" id="legVerif"></div>
+    </div>
+  </section>
+
+  <section class="vista" id="v-consulta">
+    <div class="panel">
+      <h2>Consulta de precios entre fechas</h2>
+      <p class="nota">Elige el periodo y con qué antelación quieres ver la previsión. El precio real está disponible desde <span id="cRealDesde">2021</span>; las previsiones, desde que el previsor empezó a emitirlas (<span id="cPrevDesde">–</span>).</p>
+      <div class="cform">
+        <label>Desde <input type="date" id="cDesde"></label>
+        <label>Hasta <input type="date" id="cHasta"></label>
+        <label>Previsión <select id="cHz"><option value="1">D+1 (la última emitida)</option><option value="2">D+2</option><option value="3">D+3</option><option value="4">D+4</option><option value="5">D+5</option></select></label>
+        <button class="prim" id="cBuscar">Consultar</button>
+        <span class="atajos"><button data-d="7">7 días</button><button data-d="31">31 días</button><button data-d="92">3 meses</button><button data-d="365">1 año</button><button data-d="todo">Todo</button></span>
+      </div>
+      <p class="nota" id="cResumen" style="margin:10px 0 0"></p>
+    </div>
+    <div class="panel">
+      <h2>Detalle del periodo (hasta 31 días)</h2>
+      <p class="nota">Línea naranja: precio real OMIE (en cuartos de 15 min cuando están guardados; en fechas anteriores, horario). Línea violeta discontinua: previsión P50 que se emitió para cada día con la antelación elegida. Banda: horquilla P10–P90 de esa previsión.</p>
+      <div class="chart" id="chConsultaDet"></div>
+      <div class="leyenda"><span style="--c:var(--real)">Real</span><span style="--c:var(--prevpas)">Previsión emitida P50</span><span class="area" style="--c:var(--band)">Horquilla P10–P90</span></div>
+    </div>
+    <div class="panel">
+      <h2>Medias diarias del periodo (cualquier duración)</h2>
+      <p class="nota">Un punto por día. Línea naranja: precio medio real del día. Línea violeta discontinua: precio medio previsto (P50) con la antelación elegida. Banda: horquilla P10–P90 del precio medio previsto.</p>
+      <div class="chart" id="chConsultaDia"></div>
+      <div class="leyenda"><span style="--c:var(--real)">Real (media del día)</span><span style="--c:var(--prevpas)">Previsión emitida P50 (media del día)</span><span class="area" style="--c:var(--band)">Horquilla P10–P90</span></div>
     </div>
   </section>
 
@@ -419,6 +452,89 @@ function modelo(){
     "</table><p class='nota'>En cada franja: sesgo y, en gris, su factor de anchura propio.</p>";
 }
 
+/* ------------------------------------------------------------------ consulta entre fechas */
+// Los datos (todo el histórico) van en datos/consulta_datos.js y solo se cargan al abrir esta pestaña.
+const DET_MAX = 31;
+let CQ = null, cIniciada = false;
+const isoDia = (f, n) => { const d=new Date(f+"T12:00:00"); d.setDate(d.getDate()+n); return d.toISOString().slice(0,10); };
+const nDias = (a, b) => Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/864e5)+1;
+function cargarConsulta(hecho){
+  if(window.PREVISOR_CONSULTA){ CQ = window.PREVISOR_CONSULTA; return hecho(); }
+  $("#cResumen").textContent = "Cargando el histórico de precios…";
+  const sc = document.createElement("script");
+  sc.src = "datos/consulta_datos.js?v=" + encodeURIComponent(D.generado);
+  sc.onload = () => { CQ = window.PREVISOR_CONSULTA; if(CQ) hecho(); else $("#cResumen").textContent = "No se han podido leer los datos de la consulta."; };
+  sc.onerror = () => { $("#cResumen").innerHTML = "No se encuentra <b>datos/consulta_datos.js</b>. Se genera en la próxima actualización diaria."; };
+  document.head.appendChild(sc);
+}
+function consulta(){
+  cargarConsulta(()=>{
+    const fr = Object.keys(CQ.real_h), fp = Object.keys(CQ.prev);
+    const min = fr[0], max = fr[fr.length-1];
+    if(!cIniciada){
+      cIniciada = true;
+      $("#cRealDesde").textContent = fdia(min)+"/"+min.slice(0,4);
+      $("#cPrevDesde").textContent = fp.length ? fdia(fp[0])+"/"+fp[0].slice(0,4) : "–";
+      ["#cDesde","#cHasta"].forEach(id=>{ $(id).min = min; $(id).max = max; });
+      let g = {}; try{ g = JSON.parse(localStorage.getItem("previsor_consulta")||"{}"); }catch(e){}
+      $("#cHasta").value = g.hasta && g.hasta<=max ? g.hasta : max;
+      $("#cDesde").value = g.desde && g.desde>=min && g.desde<=$("#cHasta").value ? g.desde : isoDia($("#cHasta").value, -13);
+      $("#cHz").value = g.hz || "1";
+      $("#cBuscar").onclick = consultaPintar;
+      $("#cHz").onchange = consultaPintar;
+      document.querySelectorAll(".cform .atajos button").forEach(b=>b.onclick=()=>{
+        $("#cHasta").value = max;
+        $("#cDesde").value = b.dataset.d==="todo" ? min : (()=>{ const f=isoDia(max, 1-Number(b.dataset.d)); return f<min?min:f; })();
+        consultaPintar();
+      });
+    }
+    consultaPintar();
+  });
+}
+function consultaPintar(){
+  let a = $("#cDesde").value, b = $("#cHasta").value; const hz = $("#cHz").value;
+  const fr = Object.keys(CQ.real_h), min = fr[0], max = fr[fr.length-1];
+  if(!a || !b){ $("#cResumen").textContent = "Indica las dos fechas."; return; }
+  if(a<min) a=min; if(b>max) b=max;
+  if(a>b){ const t=a; a=b; b=t; }
+  $("#cDesde").value = a; $("#cHasta").value = b;
+  try{ localStorage.setItem("previsor_consulta", JSON.stringify({desde:a, hasta:b, hz})); }catch(e){}
+  const dias = []; for(let f=a; f<=b; f=isoDia(f,1)) dias.push(f);
+  // resumen
+  const rd = dias.map(f=>CQ.real_h[f]? media(CQ.real_h[f]) : null);
+  const pv = dias.map(f=>{ const p=(CQ.prev[f]||{})[hz]; return p? p.dia : null; });
+  const ambos = dias.map((f,i)=>rd[i]!=null&&pv[i]!=null? i : -1).filter(i=>i>=0);
+  const mae = ambos.length? media(ambos.map(i=>Math.abs(rd[i]-pv[i][1]))) : null;
+  const dentro = ambos.filter(i=>rd[i]>=pv[i][0]&&rd[i]<=pv[i][2]).length;
+  let r = `<b>${dias.length}</b> días (${fdia(a)}/${a.slice(0,4)} – ${fdia(b)}/${b.slice(0,4)}) · precio medio real <b>${fmt(media(rd),2)} €/MWh</b>`;
+  r += ambos.length ? ` · con previsión D+${hz}: ${ambos.length} días, previsto ${fmt(media(ambos.map(i=>pv[i][1])),2)} €/MWh, error medio diario ${fmt(mae,1)} €/MWh, ${dentro} de ${ambos.length} días dentro de la horquilla`
+                    : ` · sin previsiones D+${hz} en estas fechas`;
+  $("#cResumen").innerHTML = r;
+  // detalle
+  if(dias.length > DET_MAX){
+    $("#chConsultaDet").innerHTML = `<div class="vacio">El periodo tiene ${dias.length} días; el detalle se muestra hasta ${DET_MAX}. Acorta el periodo o mira las medias diarias.</div>`;
+  } else {
+    const et=[], ti=[], real=[], p50=[], inf=[], sup=[], marcas=[];
+    const textos = f => { const d=new Date(f+"T12:00:00"); return [fdia(f), DIAS_SEM[d.getDay()]+" "+d.getDate(), String(d.getDate())]; };
+    dias.forEach(f=>{
+      marcas.push({i:et.length, textos:textos(f)});
+      const rq = real96(CQ.real_q[f], CQ.real_h[f]) || Array(96).fill(null), p = (CQ.prev[f]||{})[hz];
+      for(let k=0;k<96;k++){ et.push(""); ti.push(fdia(f)+"/"+f.slice(2,4)+" "+hhmm(k)); real.push(rq[k]);
+        p50.push(p? p.p50[k>>2] : null); inf.push(p? p.p10[k>>2] : null); sup.push(p? p.p90[k>>2] : null); }
+    });
+    grafico($("#chConsultaDet"), {n:et.length, etiquetas:et, titulos:ti, unidad:"€/MWh", marcas, alto:300,
+      series:[{nombre:"Previsión emitida D+"+hz,color:css("--prevpas"),valores:p50,ancho:1.8,discontinua:true},{nombre:"Real",color:css("--real"),valores:real}],
+      banda:{inf,sup,color:css("--band")}});
+  }
+  // medias diarias
+  const largo = dias.length > 400;
+  const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const et = dias.map(f=>{ const d=new Date(f+"T12:00:00"); return largo? MES[d.getMonth()]+" "+String(d.getFullYear()).slice(2) : d.getDate()+"/"+(d.getMonth()+1); });
+  grafico($("#chConsultaDia"), {n:dias.length, etiquetas:et, titulos:dias.map(f=>fdia(f)+"/"+f.slice(0,4)), unidad:"€/MWh", alto:280,
+    series:[{nombre:"Previsión emitida D+"+hz,color:css("--prevpas"),valores:pv.map(x=>x?x[1]:null),ancho:1.8,discontinua:true},{nombre:"Real",color:css("--real"),valores:rd}],
+    banda:{inf:pv.map(x=>x?x[0]:null), sup:pv.map(x=>x?x[2]:null), color:css("--band")}});
+}
+
 /* ------------------------------------------------------------------ navegación */
 function ir(v){
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
@@ -426,7 +542,7 @@ function ir(v){
   try{ localStorage.setItem("previsor_vista", v); }catch(e){}
   pintar(v);
 }
-function pintar(v){ if(v==="semana") semana(); else if(v==="detalle") detalle(); else if(v==="verif") verif(); else modelo(); }
+function pintar(v){ if(v==="semana") semana(); else if(v==="detalle") detalle(); else if(v==="verif") verif(); else if(v==="consulta") consulta(); else modelo(); }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.v));
 let tRes; window.addEventListener("resize", ()=>{ clearTimeout(tRes); tRes=setTimeout(()=>pintar(document.querySelector("nav button.on").dataset.v),150); });
 

@@ -510,6 +510,30 @@ def exportar(base, prevision, cal, verif):
         f.write(";\n")
     os.replace(ruta + ".tmp", ruta)
     log(f"   {os.path.basename(ruta)} actualizado ({os.path.getsize(ruta) // 1024} kB)")
+    exportar_consulta(base, prev_por_dia, cuartos)
+
+def exportar_consulta(base, prev_por_dia, cuartos):
+    """Datos del buscador de precios entre fechas (pestaña «Consulta»): todo el histórico real (horario y,
+    desde que se guardan, cuartos de 15 min) y todas las previsiones emitidas, por fecha y horizonte.
+    Va en un fichero aparte para que la página principal no pese más; el visor lo carga al abrir la pestaña."""
+    try:
+        r2 = lambda v: None if v is None else round(v, 2)
+        real_h = {f: [r2(x) for x in p] for f, p in sorted(base.precio.items()) if p and None not in p}
+        real_q = {f: [r2(x) for x in q] for f, q in sorted(cuartos.items()) if f in real_h and q and None not in q}
+        prev = {f: {h: {"p10": v["p10_horas"], "p50": v["p50_horas"], "p90": v["p90_horas"], "dia": v["dia"]}
+                    for h, v in sorted(hs.items())} for f, hs in sorted(prev_por_dia.items())}
+        datos = {"generado": dt.datetime.now().isoformat(timespec="seconds"),
+                 "real_h": real_h, "real_q": real_q, "prev": prev}
+        ruta = os.path.join(DATOS, "consulta_datos.js")
+        with open(ruta + ".tmp", "w", encoding="utf-8") as f:
+            f.write("window.PREVISOR_CONSULTA = ")
+            json.dump(datos, f, ensure_ascii=False, separators=(",", ":"))
+            f.write(";\n")
+        os.replace(ruta + ".tmp", ruta)
+        log(f"   {os.path.basename(ruta)} actualizado ({os.path.getsize(ruta) // 1024} kB · "
+            f"{len(real_h)} días reales, {len(prev)} con previsión)")
+    except Exception as e:
+        log(f"   ! consulta_datos.js: {e}")
 
 # ============================================================================
 def ejecucion_reciente(minutos=60):

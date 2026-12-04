@@ -63,6 +63,7 @@ jobs:
           mkdir -p _site/datos
           cp previsor_precios_omie.html _site/index.html
           cp datos/previsor_datos.js _site/datos/
+          cp datos/consulta_datos.js _site/datos/ || echo "sin consulta_datos.js todavía"
 
       - uses: actions/upload-pages-artifact@v3
         with:
