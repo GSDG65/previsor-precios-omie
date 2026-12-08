@@ -200,6 +200,11 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
       <div id="tabFranjaErr"></div>
     </div>
     <div class="panel">
+      <h2>Modelo en prueba (en sombra)</h2>
+      <p class="nota">Versión del previsor que, al buscar días parecidos, tiene en cuenta además el último precio real conocido (inercia del mercado) y la lluvia de los últimos 30 días en las cuencas. Usa las mismas entradas que el previsor y no sustituye a nada: solo se compara. Error absoluto medio por franja (€/MWh) sobre las mismas franjas con precio real conocido; en verde, cuando la sombra acierta más.</p>
+      <div id="tabSombra"></div>
+    </div>
+    <div class="panel">
       <h2>Calibración automática vigente</h2>
       <p class="nota">Sesgo añadido (en proporción del coste del ciclo combinado) y factor de anchura de la horquilla, aprendidos de las previsiones verificadas. Se activan con al menos 10 días (sesgo) y 30 franjas (anchura) verificados.</p>
       <div id="tabCal"></div>
@@ -443,6 +448,20 @@ function modelo(){
     $("#tabFranjaErr").innerHTML = `<table><tr><th>Franja</th>${hz.map(h=>`<th>D+${h}</th>`).join("")}</tr>` + D.franjas.map(f=>`<tr><td>${f.nombre}</td>` +
       hz.map(h=>{ const m=(M[h]||{})[f.id]; return `<td class="num">${m?fmt(m.mae,1)+` <span class="pill">${fmt(m.cobertura*100)}%</span>`:"–"}</td>`; }).join("") + "</tr>").join("") +
       "</table><p class='nota'>Error absoluto medio en €/MWh y, en gris, la cobertura de la horquilla.</p>";
+  }
+  const S = D.sombra;
+  if(!S){ $("#tabSombra").innerHTML = '<div class="vacio">El modelo en sombra empieza a funcionar en la próxima actualización diaria.</div>'; }
+  else {
+    const tabla = (T, titulo) => {
+      const hs = Object.keys(T||{}).sort();
+      if(!hs.length) return `<p class="nota"><b>${titulo}:</b> todavía sin días con precio real para comparar.</p>`;
+      return `<p class="nota" style="margin-top:8px"><b>${titulo}</b></p><table><tr><th>Horizonte</th><th>Días</th><th>Franjas</th><th>Error previsor</th><th>Error sombra</th><th>Diferencia</th></tr>` +
+        hs.map(h=>{ const r=T[h], d=(r.mae_sombra/r.mae_previsor-1)*100;
+          return `<tr><td>D+${h}</td><td class="num">${r.dias}</td><td class="num">${r.franjas}</td><td class="num">${fmt(r.mae_previsor,1)}</td><td class="num"><b>${fmt(r.mae_sombra,1)}</b></td><td class="num ${d<0?'bien':'err'}">${d<0?"−":"+"}${fmt(Math.abs(d))} %</td></tr>`; }).join("") + "</table>";
+    };
+    $("#tabSombra").innerHTML =
+      tabla(S.real, "En tiempo real" + (S.desde? ` (emitidas desde el ${fdia(S.desde)}/${S.desde.slice(0,4)})` : "")) +
+      tabla(S.retro, "Recalculadas para días anteriores con las entradas que tenía cada previsión (la lluvia es la observada, así que es orientativo)");
   }
   const C = D.calibracion || {};
   $("#tabCal").innerHTML = `<table><tr><th>Horizonte</th><th>Verificadas</th><th>Anchura día</th>${D.franjas.map(f=>`<th>${f.nombre.split(" ")[0]}</th>`).join("")}</tr>` +

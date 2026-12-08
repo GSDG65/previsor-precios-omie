@@ -24,6 +24,7 @@ import datetime as dt
 from previsor_comun import *
 from previsor_modelo import *
 import carga_historico as ch
+import previsor_sombra
 
 HOY = dt.date.today()
 PREV_DIR = os.path.join(DATOS, "previsiones")
@@ -433,7 +434,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
 # ============================================================================
 # Exportación para la herramienta HTML
 # ============================================================================
-def exportar(base, prevision, cal, verif):
+def exportar(base, prevision, cal, verif, sombra=None):
     # previsiones congeladas de los últimos 75 días (para comparar previsión y realidad día a día)
     archivos = sorted(glob.glob(os.path.join(PREV_DIR, "prevision_*.json")))[-80:]
     prev_por_dia = {}
@@ -502,7 +503,7 @@ def exportar(base, prevision, cal, verif):
              "prevision": prevision, "historico": historico, "metricas": metricas,
              "persistencia_mae_90d": pers,
              "calibracion": {str(h): c for h, c in cal.items()},
-             "verificadas": len(verif)}
+             "verificadas": len(verif), "sombra": sombra}
     ruta = os.path.join(DATOS, "previsor_datos.js")
     with open(ruta + ".tmp", "w", encoding="utf-8") as f:
         f.write("window.PREVISOR_DATOS = ")
@@ -615,7 +616,18 @@ def main():
             log(f"   {d['fecha']} D+{d['horizonte']}: P50 {d['dia'][1]:6.1f} €/MWh  [{d['dia'][0]:.0f}–{d['dia'][2]:.0f}]  "
                 f"{s['nivel']}{'  · riesgo precio cero' if s['riesgo_cero'] else ''}"
                 + (f"  · real {media(d['real_horas']):.1f}" if d.get("real_horas") else ""))
-    exportar(base, prevision, cal, verif)
+    # modelo en sombra (en prueba): nunca debe impedir la previsión principal
+    sombra = None
+    try:
+        previsor_sombra.emitir_sombra(base, an, prev_meteo, HOY)
+        sombra = previsor_sombra.resumen_sombra(base, verif)
+        for tipo in ("retro", "real"):
+            for h, r in sorted((sombra.get(tipo) or {}).items()):
+                log(f"   sombra ({'recalculada' if tipo == 'retro' else 'en tiempo real'}) D+{h}: error {r['mae_sombra']:.1f} "
+                    f"frente a {r['mae_previsor']:.1f} del previsor ({r['franjas']} franjas)")
+    except Exception as e:
+        log(f"   ! modelo en sombra: {e}")
+    exportar(base, prevision, cal, verif, sombra)
     log(f"Terminado en {(time.time() - t0) / 60:.1f} min")
 
 if __name__ == "__main__":
