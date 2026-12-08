@@ -7,7 +7,11 @@ name: Previsor precios OMIE
 
 on:
   schedule:
-    - cron: "35 15 * * *"      # 16:35 en invierno, 17:35 en verano (GitHub usa UTC)
+    # GitHub usa hora UTC y suele arrancar con 1-2 h de retraso. Horas locales de España:
+    - cron: "45 12 * 10-12,1-3 *"   # principal 13:45 (octubre-marzo)
+    - cron: "35 15 * 10-12,1-3 *"   # repaso 16:35 (octubre-marzo)
+    - cron: "45 11 * 4-9 *"         # principal 13:45 (abril-septiembre)
+    - cron: "35 14 * 4-9 *"         # repaso 16:35 (abril-septiembre)
   workflow_dispatch:            # botón "Run workflow" para lanzarlo a mano
 
 permissions:
