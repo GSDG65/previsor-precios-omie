@@ -627,6 +627,18 @@ def main():
                     f"frente a {r['mae_previsor']:.1f} del previsor ({r['franjas']} franjas)")
     except Exception as e:
         log(f"   ! modelo en sombra: {e}")
+    # variante de la sombra con índice solar mezcla (50 % horizontal + 50 % panel inclinado): tampoco debe impedir nada
+    try:
+        import previsor_sombra_solar
+        rs = previsor_sombra_solar.resumen(previsor_sombra_solar.emitir(cfg, prev_meteo, HOY), verif)
+        if rs and sombra is not None:
+            sombra["solar"] = rs
+            for tipo in ("retro", "real"):
+                for h, r in sorted((rs.get(tipo) or {}).items()):
+                    log(f"   sombra + solar ({'recalculada' if tipo == 'retro' else 'en tiempo real'}) D+{h}: error {r['mae_sombra_solar']:.1f} "
+                        f"(sombra {r['mae_sombra']:.1f}, previsor {r['mae_previsor']:.1f}; {r['franjas']} franjas)")
+    except Exception as e:
+        log(f"   ! sombra + solar: {e}")
     exportar(base, prevision, cal, verif, sombra)
     log(f"Terminado en {(time.time() - t0) / 60:.1f} min")
 

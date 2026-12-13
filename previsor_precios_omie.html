@@ -462,6 +462,23 @@ function modelo(){
     $("#tabSombra").innerHTML =
       tabla(S.real, "En tiempo real" + (S.desde? ` (emitidas desde el ${fdia(S.desde)}/${S.desde.slice(0,4)})` : "")) +
       tabla(S.retro, "Recalculadas para días anteriores con las entradas que tenía cada previsión (la lluvia es la observada, así que es orientativo)");
+    const SS = S.solar;
+    if(SS){
+      const tablaS = (T, titulo) => {
+        const hs = Object.keys(T||{}).sort();
+        if(!hs.length) return `<p class="nota"><b>${titulo}:</b> todavía sin días con precio real para comparar.</p>`;
+        return `<p class="nota" style="margin-top:8px"><b>${titulo}</b></p><table><tr><th>Horizonte</th><th>Franjas</th><th>Error previsor</th><th>Error sombra</th><th>Error sombra + solar</th><th>Diferencia con la sombra</th></tr>` +
+          hs.map(h=>{ const r=T[h], d=(r.mae_sombra_solar/r.mae_sombra-1)*100;
+            return `<tr><td>D+${h}</td><td class="num">${r.franjas}</td><td class="num">${fmt(r.mae_previsor,1)}</td><td class="num">${fmt(r.mae_sombra,1)}</td><td class="num"><b>${fmt(r.mae_sombra_solar,1)}</b></td><td class="num ${d<0?'bien':'err'}">${d<0?"−":"+"}${fmt(Math.abs(d))} %</td></tr>`; }).join("") + "</table>";
+      };
+      const F = SS.fv || {}, hf = Object.keys(F).sort();
+      $("#tabSombra").innerHTML +=
+        `<p style="margin:18px 0 4px"><b>Variante «sombra + solar»</b></p><p class="nota">La misma sombra estimando la fotovoltaica con la media de la radiación horizontal y la de un panel inclinado ${fmt(30)}° al sur, en lugar de solo la horizontal. Se compara con la sombra sobre las mismas franjas; en verde, cuando la variante acierta más.</p>` +
+        tablaS(SS.real, "En tiempo real") +
+        tablaS(SS.retro, "Recalculadas para días anteriores con lo que preveían los modelos meteorológicos ese día") +
+        (hf.length ? `<p class="nota" style="margin-top:8px"><b>Fotovoltaica prevista frente a la real de REE</b> (error medio diario, % de la producción real)</p><table><tr><th>Horizonte</th><th>Días</th><th>Previsor (horizontal)</th><th>Mezcla</th></tr>` +
+          hf.map(h=>{ const r=F[h]; return `<tr><td>D+${h}</td><td class="num">${r.dias}</td><td class="num">${fmt(r.error_previsor_pct,1)} %</td><td class="num ${r.error_mezcla_pct<r.error_previsor_pct?'bien':'err'}"><b>${fmt(r.error_mezcla_pct,1)} %</b></td></tr>`; }).join("") + "</table>" : "");
+    }
   }
   const C = D.calibracion || {};
   $("#tabCal").innerHTML = `<table><tr><th>Horizonte</th><th>Verificadas</th><th>Anchura día</th>${D.franjas.map(f=>`<th>${f.nombre.split(" ")[0]}</th>`).join("")}</tr>` +
