@@ -241,8 +241,16 @@ const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).
 const NIVEL = {barato:"▼ Barato", medio:"● Medio", caro:"▲ Caro"};
 // número con signo, sin «+−0»: se redondea antes de decidir el signo
 const conSigno = (x,d=0) => { if(x==null||isNaN(x)) return "–"; const r=Number(Number(x).toFixed(d)); return (r>0?"+":"")+fmt(r===0?0:r,d); };
-// Las marcas de tiempo vienen de GitHub (hora UTC). Si no traen zona horaria se tratan como UTC; se muestran en hora peninsular.
-const fechaHora = s => { if(!s) return null; const t = /Z$|[+-]\d\d:\d\d$/.test(s) ? s : s+"Z"; const d = new Date(t); return isNaN(d) ? null : d; };
+// Marcas de tiempo: desde el 16-dic-2026 llegan con su zona (UTC, «+00:00»); las anteriores, sin zona, ya están en hora
+// peninsular (el flujo de GitHub trabaja con TZ=Europe/Madrid). Se muestran siempre en hora peninsular.
+const desfaseMadrid = d => { const p = Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"Europe/Madrid",hourCycle:"h23",
+  year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"}).formatToParts(d).map(x=>[x.type,x.value]));
+  return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second) - d.getTime(); };
+const fechaHora = s => { if(!s) return null;
+  if(/Z$|[+-]\d\d:\d\d$/.test(s)){ const d = new Date(s); return isNaN(d) ? null : d; }
+  const m = s.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d))?/); if(!m) return null;
+  const local = Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0)), aprox = new Date(local);
+  return new Date(local - desfaseMadrid(new Date(local - desfaseMadrid(aprox)))); };
 const horaEs = s => { const d=fechaHora(s); return d ? d.toLocaleString("es-ES",{timeZone:"Europe/Madrid",weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}) : (s||"–"); };
 // Semáforo por umbrales fijos sobre el precio medio previsto (P50 redondeado, como se muestra)
 const UMBRALES = (D && D.umbrales_semaforo) || [30, 150];
