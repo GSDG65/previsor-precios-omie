@@ -27,6 +27,10 @@ import carga_historico as ch
 import previsor_sombra
 
 HOY = dt.date.today()
+
+def ahora_utc():
+    """Marca de tiempo con su zona (UTC), para que el visor la muestre en hora peninsular sin ambigüedad."""
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 PREV_DIR = os.path.join(DATOS, "previsiones")
 os.makedirs(PREV_DIR, exist_ok=True)
 REGISTRO = "registro_previsiones.csv"
@@ -407,7 +411,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
         + f" (último real {nuc:.0f} MW del {nuc_f}, corregido con las paradas anunciadas)")
     usa = [d["fecha"] for d in dias if d["meteo"]["fuente"].startswith("media")]
     log(f"   meteo: media de varios modelos en {len(usa)} días ({', '.join(usa) or 'ninguno'})")
-    salida = {"emitida": emitida, "generada": dt.datetime.now().isoformat(timespec="seconds"),
+    salida = {"emitida": emitida, "generada": ahora_utc(),
               "gas": gas_act, "gas_fecha": ult_gas, "precio_ref_28d": round(precio_ref, 2),
               "coste_ref_28d": round(coste_ref, 2), "cap_efectiva_mw": [round(cap[0]), round(cap[1])],
               "correccion_meteo": [round(ce_corr, 3), round(cs_corr, 3)], "sesgo_reciente": s_rec,
@@ -498,7 +502,7 @@ def exportar(base, prevision, cal, verif, sombra=None):
                 errs.append(abs(media(base.precio[o]) - media(base.precio[f])))
         pers[str(h)] = round(sum(errs) / len(errs), 2) if errs else None
 
-    datos = {"generado": dt.datetime.now().isoformat(timespec="seconds"),
+    datos = {"generado": ahora_utc(), "umbrales_semaforo": list(SEMAFORO_UMBRALES),
              "franjas": [{"id": n, "nombre": NOMBRES_FRANJA[n], "desde": a, "hasta": b} for n, a, b in FRANJAS],
              "prevision": prevision, "historico": historico, "metricas": metricas,
              "persistencia_mae_90d": pers,
@@ -523,7 +527,7 @@ def exportar_consulta(base, prev_por_dia, cuartos):
         real_q = {f: [r2(x) for x in q] for f, q in sorted(cuartos.items()) if f in real_h and q and None not in q}
         prev = {f: {h: {"p10": v["p10_horas"], "p50": v["p50_horas"], "p90": v["p90_horas"], "dia": v["dia"]}
                     for h, v in sorted(hs.items())} for f, hs in sorted(prev_por_dia.items())}
-        datos = {"generado": dt.datetime.now().isoformat(timespec="seconds"),
+        datos = {"generado": ahora_utc(),
                  "real_h": real_h, "real_q": real_q, "prev": prev}
         ruta = os.path.join(DATOS, "consulta_datos.js")
         with open(ruta + ".tmp", "w", encoding="utf-8") as f:

@@ -420,14 +420,18 @@ def explicar(beta, d_obj, refs, coste_obj, coste_ref, ratio_ref):
 # ============================================================================
 # Semáforo
 # ============================================================================
+# Topes fijos (15-dic-2026, a petición de Germán) sobre el precio medio previsto P50, redondeado a €/MWh
+# como se muestra: barato hasta 30, medio de 31 a 150, caro desde 151. Antes era relativo a la media de 4 semanas.
+SEMAFORO_UMBRALES = (30, 150)
+
 def semaforo(pr, coste, precio_ref):
-    p50 = pr["dia"][1]
+    p50 = round(pr["dia"][1])
     valle_p10 = pr["franjas"]["valle_solar"][0]
     cero = valle_p10 is not None and valle_p10 <= 1.0
-    if p50 < 0.6 * precio_ref:
+    if p50 <= SEMAFORO_UMBRALES[0]:
         nivel = "barato"
-    elif p50 > 1.2 * precio_ref:
-        nivel = "caro"
-    else:
+    elif p50 <= SEMAFORO_UMBRALES[1]:
         nivel = "medio"
+    else:
+        nivel = "caro"
     return {"nivel": nivel, "riesgo_cero": cero}

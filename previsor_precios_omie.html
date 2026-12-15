@@ -74,6 +74,16 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
 .pill{font-size:11px;color:var(--muted)}
 .leyenda .pill::before{display:none}
 .vista{display:none} .vista.on{display:block}
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.tscroll>table{min-width:100%}
+main,.panel,.grid2>*{min-width:0}
+header .resumen{font-size:12.5px;color:var(--ink2);margin-top:6px}
+header .resumen b{color:var(--ink)}
+.aviso{background:var(--warnbg);color:var(--ink);border:1px solid var(--warn);border-radius:8px;padding:8px 12px;margin:10px 0 0;font-size:13px}
+details.tecnico{margin-bottom:14px}
+details.tecnico>summary{cursor:pointer;font-weight:600;font-size:14px;padding:10px 14px;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+details.tecnico[open]>summary{margin-bottom:14px}
+.vermas{font:inherit;font-size:12.5px;padding:5px 12px;margin-top:8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
 .cform{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:13px;color:var(--ink2)}
 .cform input[type=date]{font:inherit;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
 .cform button{font:inherit;padding:5px 12px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);cursor:pointer}
@@ -86,6 +96,8 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
 <header>
   <h1>Previsor de precios OMIE · entorno a 5 días</h1>
   <div class="sub" id="sub">Cargando datos…</div>
+  <div class="aviso" id="aviso" style="display:none"></div>
+  <div class="resumen" id="resumen"></div>
   <div class="kpis" id="kpis"></div>
 </header>
 <nav id="nav">
@@ -103,7 +115,7 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
   <section class="vista on" id="v-semana">
     <div class="panel">
       <h2>Precio medio diario previsto</h2>
-      <p class="nota">P50 = valor central; entre corchetes, la horquilla P10–P90 (el real debería caer dentro 8 de cada 10 veces). Barras: perfil de las 6 franjas. Pulsa un día para ver el detalle.</p>
+      <p class="nota">P50 = valor central; entre corchetes, la horquilla P10–P90 (el real debería caer dentro 8 de cada 10 veces). Barras: perfil de las 6 franjas. Nivel según el precio medio previsto: <span id="umbrales">barato hasta 30 €/MWh, medio de 31 a 150 y caro desde 151</span>. Pulsa un día para ver el detalle.</p>
       <div class="dias" id="dias"></div>
     </div>
     <div class="panel">
@@ -151,7 +163,7 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
   <section class="vista" id="v-verif">
     <div class="panel">
       <h2>Comparación día a día</h2>
-      <p class="nota">Precio medio real de cada día frente a lo que se previó con 1 a 5 días de antelación (previsiones congeladas, nunca reescritas).</p>
+      <p class="nota">Precio medio real de cada día frente a lo que se previó con 1 a 5 días de antelación (previsiones congeladas, nunca reescritas). En cada celda, el precio previsto (P50) y su error (previsto − real). El color no indica si el error es grande o pequeño, sino si el real cayó <span class="bien">dentro</span> o <span class="err">fuera</span> de la horquilla P10–P90 prevista.</p>
       <div id="tabVerifWrap"></div>
     </div>
     <div class="panel">
@@ -192,13 +204,15 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
   <section class="vista" id="v-modelo">
     <div class="panel">
       <h2>Error por horizonte</h2>
-      <p class="nota">Error absoluto medio del precio medio diario (€/MWh). Referencia: repetir el último precio conocido al emitir, el de D+1 que OMIE ya ha publicado a las 16:30 (persistencia, últimos 90 días). Las previsiones de D+1 emitidas con el precio ya publicado no cuentan en las métricas ni en la calibración. Cobertura: % de veces que el real cayó dentro de P10–P90 (objetivo ≈ 80 %).</p>
+      <p class="nota">Error absoluto medio del precio medio diario (€/MWh). Referencia: repetir el último precio conocido al emitir, que normalmente es el de D+1, porque OMIE lo publica hacia las 13:00 y la previsión se emite a partir de las 13:45 (persistencia, últimos 90 días). Las previsiones de D+1 emitidas con el precio ya publicado no cuentan en las métricas ni en la calibración. Cobertura: % de veces que el real cayó dentro de P10–P90 (objetivo ≈ 80 %).</p>
       <div id="tabModelo"></div>
     </div>
     <div class="panel">
       <h2>Error por franja</h2>
       <div id="tabFranjaErr"></div>
     </div>
+    <details class="tecnico" id="detTecnico">
+    <summary>Detalles técnicos: modelos en prueba y calibración automática</summary>
     <div class="panel">
       <h2>Modelo en prueba (en sombra)</h2>
       <p class="nota">Versión del previsor que, al buscar días parecidos, tiene en cuenta además el último precio real conocido (inercia del mercado) y la lluvia de los últimos 30 días en las cuencas. Usa las mismas entradas que el previsor y no sustituye a nada: solo se compara. Error absoluto medio por franja (€/MWh) sobre las mismas franjas con precio real conocido; en verde, cuando la sombra acierta más.</p>
@@ -209,6 +223,7 @@ select{font:inherit;padding:5px 8px;border:1px solid var(--line);border-radius:6
       <p class="nota">Sesgo añadido (en proporción del coste del ciclo combinado) y factor de anchura de la horquilla, aprendidos de las previsiones verificadas. Se activan con al menos 10 días (sesgo) y 30 franjas (anchura) verificados.</p>
       <div id="tabCal"></div>
     </div>
+    </details>
   </section>
 </main>
 
@@ -224,6 +239,21 @@ const fdia = f => { const d=new Date(f+"T12:00:00"); return DIAS_SEM[d.getDay()]
 const media = a => { const v=a.filter(x=>x!=null); return v.length? v.reduce((s,x)=>s+x,0)/v.length : null; };
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const NIVEL = {barato:"▼ Barato", medio:"● Medio", caro:"▲ Caro"};
+// número con signo, sin «+−0»: se redondea antes de decidir el signo
+const conSigno = (x,d=0) => { if(x==null||isNaN(x)) return "–"; const r=Number(Number(x).toFixed(d)); return (r>0?"+":"")+fmt(r===0?0:r,d); };
+// Las marcas de tiempo vienen de GitHub (hora UTC). Si no traen zona horaria se tratan como UTC; se muestran en hora peninsular.
+const fechaHora = s => { if(!s) return null; const t = /Z$|[+-]\d\d:\d\d$/.test(s) ? s : s+"Z"; const d = new Date(t); return isNaN(d) ? null : d; };
+const horaEs = s => { const d=fechaHora(s); return d ? d.toLocaleString("es-ES",{timeZone:"Europe/Madrid",weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}) : (s||"–"); };
+// Semáforo por umbrales fijos sobre el precio medio previsto (P50 redondeado, como se muestra)
+const UMBRALES = (D && D.umbrales_semaforo) || [30, 150];
+const nivelDe = p50 => { const p=Math.round(p50); return p<=UMBRALES[0] ? "barato" : p<=UMBRALES[1] ? "medio" : "caro"; };
+// Cada tabla dentro de un contenedor desplazable: en el móvil se desplaza la tabla, no la página
+function envolverTablas(raiz){
+  (raiz||document).querySelectorAll("table").forEach(t=>{
+    if(t.parentElement.classList.contains("tscroll")) return;
+    const w=document.createElement("div"); w.className="tscroll"; t.parentNode.insertBefore(w,t); w.appendChild(t);
+  });
+}
 let diaSel = 0;
 
 /* ------------------------------------------------------------------ gráfico genérico (SVG) */
@@ -295,7 +325,25 @@ function niceStep(r){ const p=Math.pow(10,Math.floor(Math.log10(Math.max(r,1e-9)
 /* ------------------------------------------------------------------ cabecera */
 function cabecera(){
   const P = D.prevision;
-  $("#sub").textContent = P ? `Previsión emitida el ${fdia(P.emitida)} (${P.generada.replace("T"," ")}) · datos actualizados ${D.generado.replace("T"," ")}` : "Sin previsión emitida todavía";
+  $("#sub").textContent = P ? `Previsión emitida el ${horaEs(P.generada)} · datos actualizados el ${horaEs(D.generado)} (hora peninsular)` : "Sin previsión emitida todavía";
+  // aviso si los datos tienen más de 26 h (hay dos ejecuciones al día: algo ha fallado)
+  const g = fechaHora(D.generado), horas = g ? (Date.now()-g.getTime())/36e5 : 0;
+  if(horas > 26){
+    $("#aviso").style.display = "";
+    $("#aviso").textContent = `⚠ Los datos no se actualizan desde el ${horaEs(D.generado)} (hace ${fmt(horas/24,1)} días). Puede haber fallado la ejecución diaria en GitHub: la previsión mostrada puede estar desfasada.`;
+  }
+  $("#umbrales").textContent = `barato hasta ${fmt(UMBRALES[0])} €/MWh, medio de ${fmt(UMBRALES[0]+1)} a ${fmt(UMBRALES[1])} y caro desde ${fmt(UMBRALES[1]+1)}`;
+  // resumen del acierto de los últimos 30 días (D+2 a D+5, con el precio real ya conocido)
+  const ultimo = D.historico.length ? D.historico.at(-1).fecha : null;
+  if(ultimo){
+    const lim = isoDia(ultimo, -29), err = {}, cob = [0,0];
+    D.historico.filter(h=>h.fecha>=lim && h.real_dia!=null).forEach(h=>["2","3","4","5"].forEach(k=>{
+      const p=h.previsiones[k]; if(!p) return;
+      (err[k]=err[k]||[]).push(Math.abs(p.dia[1]-h.real_dia)); cob[1]++; if(h.real_dia>=p.dia[0] && h.real_dia<=p.dia[2]) cob[0]++;
+    }));
+    const em = k => err[k] && err[k].length ? fmt(err[k].reduce((a,b)=>a+b,0)/err[k].length,0) : "–";
+    $("#resumen").innerHTML = cob[1] ? `Acierto de los últimos 30 días: error medio del precio diario <b>${em("2")} €/MWh</b> a 2 días y <b>${em("5")} €/MWh</b> a 5 días · el real cayó dentro de la horquilla en el <b>${fmt(cob[0]/cob[1]*100)} %</b> de los casos (objetivo 80 %).` : "";
+  }
   if(!P) return;
   const ult = D.historico.at(-1);
   const k = [
@@ -325,7 +373,7 @@ function semana(){
   const P = D.prevision; if(!P){ $("#dias").innerHTML='<div class="vacio">Aún no hay previsión.</div>'; return; }
   const maxF = Math.max(...P.dias.flatMap(d=>Object.values(d.franjas).map(f=>f[1])), 1);
   $("#dias").innerHTML = P.dias.map((d,i)=>{
-    const s=d.semaforo, real = d.real_horas ? media(d.real_horas) : null;
+    const s={...d.semaforo, nivel:nivelDe(d.dia[1])}, real = d.real_horas ? media(d.real_horas) : null;
     const barras = D.franjas.map(f=>`<div title="${f.nombre}: ${fmt(d.franjas[f.id][1])} €/MWh" style="height:${Math.max(4,d.franjas[f.id][1]/maxF*100)}%"></div>`).join("");
     return `<div class="dia ${i===diaSel?'sel':''}" data-i="${i}">
       <div class="f">${fdia(d.fecha)}</div><div class="h">D+${d.horizonte} · ${TIPOS[d.tipo_dia]}</div>
@@ -385,7 +433,7 @@ function detalle(){
     else if(f.factor==="Tipo de día") desc = `${TIPOS[d.tipo_dia]} · ${fmt(f.referencia*100)} % de días festivos en la referencia`;
     else desc = "parte que la regresión lineal no explica (interacciones, horas de precio 0…)";
     return `<div class="fact"><span>${f.factor}</span><div class="bar"><i style="${pos?`left:50%;width:${w}%`:`left:${50-w}%;width:${w}%`};background:${pos?css('--pos'):css('--neg')}"></i><span class="eje"></span></div>
-      <span class="v">${pos?"+":""}${fmt(f.eur_mwh,1)}</span><span class="d">${desc}</span></div>`;
+      <span class="v">${conSigno(f.eur_mwh,1)}</span><span class="d">${desc}</span></div>`;
   }).join("");
 
   // análogos
@@ -411,13 +459,19 @@ function verif(){
     $("#tabVerifWrap").innerHTML = '<div class="vacio">Todavía no hay días con previsión y precio real a la vez. El primero aparecerá mañana por la tarde, cuando se publique el precio del día previsto hoy como D+1; a los 5 días ya habrá comparaciones con todos los horizontes.</div>';
     $("#selVerif").innerHTML = ""; $("#chVerif").innerHTML = ""; return;
   }
-  const hz = ["1","2","3","4","5"];
+  const hz = ["1","2","3","4","5"], VISIBLES = 14, todos = H.slice().reverse();
   $("#tabVerifWrap").innerHTML = `<table><tr><th>Día</th><th>Real</th>${hz.map(h=>`<th>D+${h}</th>`).join("")}</tr>` +
-    H.slice().reverse().map(h=>`<tr><td>${fdia(h.fecha)}</td><td class="num"><b>${fmt(h.real_dia,1)}</b></td>` + hz.map(k=>{
+    todos.map((h,i)=>`<tr${i>=VISIBLES?' class="extra" hidden':''}><td>${fdia(h.fecha)}</td><td class="num"><b>${fmt(h.real_dia,1)}</b></td>` + hz.map(k=>{
       const p = h.previsiones[k]; if(!p) return "<td></td>";
       const dentro = h.real_dia>=p.dia[0] && h.real_dia<=p.dia[2], err = p.dia[1]-h.real_dia;
-      return `<td class="num" title="P10–P90 ${fmt(p.dia[0])}–${fmt(p.dia[2])}">${fmt(p.dia[1])} <span class="${dentro?'bien':'err'}">${err>=0?"+":""}${fmt(err)}</span></td>`;
-    }).join("") + "</tr>").join("") + "</table><p class='nota'>Cada celda: P50 previsto y, en color, su error frente al real (verde si el real cayó dentro de la horquilla P10–P90).</p>";
+      return `<td class="num" title="P10–P90 ${fmt(p.dia[0])}–${fmt(p.dia[2])}">${fmt(p.dia[1])} <span class="${dentro?'bien':'err'}">${conSigno(err)}</span></td>`;
+    }).join("") + "</tr>").join("") + "</table>" +
+    (todos.length > VISIBLES ? `<button class="vermas" id="verTodos">Ver los ${todos.length} días</button>` : "");
+  if(todos.length > VISIBLES) $("#verTodos").onclick = function(){
+    const ocultas = document.querySelectorAll("#tabVerifWrap tr.extra"), abrir = ocultas[0].hidden;
+    ocultas.forEach(r=>r.hidden=!abrir);
+    this.textContent = abrir ? `Ver solo los últimos ${VISIBLES} días` : `Ver los ${todos.length} días`;
+  };
   const sel = $("#selVerif");
   sel.innerHTML = H.slice().reverse().map(h=>`<option value="${h.fecha}">${fdia(h.fecha)}</option>`).join("");
   sel.onchange = () => verifDia(sel.value);
@@ -441,10 +495,10 @@ function modelo(){
     $("#tabModelo").innerHTML = '<div class="vacio">Sin previsiones verificadas todavía. Error de referencia (persistencia, últimos 90 días): ' + hz.map(h=>`D+${h} ${fmt(D.persistencia_mae_90d[h],1)}`).join(" · ") + ' €/MWh.</div>';
     $("#tabFranjaErr").innerHTML = "";
   } else {
-    $("#tabModelo").innerHTML = `<table><tr><th>Horizonte</th><th>Días</th><th>Error medio modelo</th><th>Error persistencia</th><th>Mejora</th><th>Sesgo</th><th>Cobertura P10–P90</th></tr>` +
+    $("#tabModelo").innerHTML = `<table><tr><th>Horizonte</th><th>Días</th><th>Error medio modelo</th><th>Error persistencia</th><th>Frente a persistencia</th><th>Sesgo</th><th>Cobertura P10–P90</th></tr>` +
       hz.map(h=>{ const m=(M[h]||{}).dia; if(!m) return `<tr><td>D+${h}</td><td colspan="6" class="pill">sin datos</td></tr>`;
         const p=D.persistencia_mae_90d[h], mej = p? (1-m.mae/p)*100 : null;
-        return `<tr><td>D+${h}</td><td class="num">${m.n}</td><td class="num"><b>${fmt(m.mae,1)}</b></td><td class="num">${fmt(p,1)}</td><td class="num ${mej>0?'bien':'err'}">${mej==null?"–":(mej>0?"−":"+")+fmt(Math.abs(mej))+" %"}</td><td class="num">${m.sesgo>=0?"+":""}${fmt(m.sesgo,1)}</td><td class="num">${fmt(m.cobertura*100)} %</td></tr>`; }).join("") + "</table>";
+        return `<tr><td>D+${h}</td><td class="num">${m.n}</td><td class="num"><b>${fmt(m.mae,1)}</b></td><td class="num">${fmt(p,1)}</td><td class="num ${mej>0?'bien':'err'}">${mej==null?"–":fmt(Math.abs(mej))+(mej>0?" % menos error":" % más error")}</td><td class="num">${conSigno(m.sesgo,1)}</td><td class="num">${fmt(m.cobertura*100)} %</td></tr>`; }).join("") + "</table>";
     $("#tabFranjaErr").innerHTML = `<table><tr><th>Franja</th>${hz.map(h=>`<th>D+${h}</th>`).join("")}</tr>` + D.franjas.map(f=>`<tr><td>${f.nombre}</td>` +
       hz.map(h=>{ const m=(M[h]||{})[f.id]; return `<td class="num">${m?fmt(m.mae,1)+` <span class="pill">${fmt(m.cobertura*100)}%</span>`:"–"}</td>`; }).join("") + "</tr>").join("") +
       "</table><p class='nota'>Error absoluto medio en €/MWh y, en gris, la cobertura de la horquilla.</p>";
@@ -484,7 +538,7 @@ function modelo(){
   $("#tabCal").innerHTML = `<table><tr><th>Horizonte</th><th>Verificadas</th><th>Anchura día</th>${D.franjas.map(f=>`<th>${f.nombre.split(" ")[0]}</th>`).join("")}</tr>` +
     hz.map(h=>{ const c=C[h]||{sesgo:{},ensanche:1,n:0}; const ef=c.ensanche_franja||{};
       return `<tr><td>D+${h}</td><td class="num">${c.n}</td><td class="num">×${fmt(ef.dia!=null?ef.dia:1,2)}</td>` +
-      D.franjas.map(f=>`<td class="num">${c.sesgo[f.id]!=null?(c.sesgo[f.id]>=0?"+":"")+fmt(c.sesgo[f.id],3):"–"} <span class="pill">×${fmt(ef[f.id]!=null?ef[f.id]:c.ensanche,2)}</span></td>`).join("") + "</tr>"; }).join("") +
+      D.franjas.map(f=>`<td class="num">${c.sesgo[f.id]!=null?conSigno(c.sesgo[f.id],3):"–"} <span class="pill">×${fmt(ef[f.id]!=null?ef[f.id]:c.ensanche,2)}</span></td>`).join("") + "</tr>"; }).join("") +
     "</table><p class='nota'>En cada franja: sesgo y, en gris, su factor de anchura propio.</p>";
 }
 
@@ -578,7 +632,7 @@ function ir(v){
   try{ localStorage.setItem("previsor_vista", v); }catch(e){}
   pintar(v);
 }
-function pintar(v){ if(v==="semana") semana(); else if(v==="detalle") detalle(); else if(v==="verif") verif(); else if(v==="consulta") consulta(); else modelo(); }
+function pintar(v){ if(v==="semana") semana(); else if(v==="detalle") detalle(); else if(v==="verif") verif(); else if(v==="consulta") consulta(); else modelo(); envolverTablas(); }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>ir(b.dataset.v));
 let tRes; window.addEventListener("resize", ()=>{ clearTimeout(tRes); tRes=setTimeout(()=>pintar(document.querySelector("nav button.on").dataset.v),150); });
 
