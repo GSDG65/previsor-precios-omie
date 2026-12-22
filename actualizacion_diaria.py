@@ -253,9 +253,17 @@ def media_modelos(cfg, fecha):
         usados[var] = {m: round(media(v), 4) for m, v in vals.items()}
     return res, usados
 
+# 22-dic-2026: desactivado el factor de los 30 días previos. Se activó solo el 12-dic, al reunir 15 días, y en
+# semanas de calma da cocientes enormes (índices pequeños): ×1,2 a D+4 y ×1,4 (el tope) a D+5, que inflaron la
+# eólica de los días de temporal del 18 al 23-dic hasta un 40 %. Recalculado desde el 12-dic con el factor anual:
+# error del precio D+4 29,6 → 19,6 y D+5 33,2 → 20,4 €/MWh. Se vuelve a usar solo la evaluación anual.
+# Se puede reactivar con "correccion_media_30d": true en config_previsor.json (no recomendado sin acotarlo).
+CORRECCION_MEDIA_30D = False
+
 def correccion_media(base, hz, emitida):
-    """Ratio reanálisis/media de modelos para el horizonte hz: con las medias guardadas de los 30 días
-    previos si hay al menos 15; si no, con el sesgo medido en evaluacion_meteo_modelos.csv."""
+    """Ratio reanálisis/media de modelos para el horizonte hz: con el sesgo medido en evaluacion_meteo_modelos.csv
+    (y, solo si se activa CORRECCION_MEDIA_30D, con las medias guardadas de los 30 días previos si hay al menos 15)."""
+    usar_30d = cargar_config().get("correccion_media_30d", CORRECCION_MEDIA_30D)
     _, reg = leer_tabla(CSV_MEDIA)
     e = dt.date.fromisoformat(emitida)
     ventana = {(e - dt.timedelta(days=k)).isoformat() for k in range(7, 37)}
@@ -266,7 +274,7 @@ def correccion_media(base, hz, emitida):
             if int(r["horizonte"]) == hz and r["fecha"] in ventana and r.get(f"{var}_media") and ref.get(r["fecha"]) \
                     and None not in ref[r["fecha"]]:
                 a += media(ref[r["fecha"]]); b += float(r[f"{var}_media"]); n += 1
-        if n >= 15 and b:
+        if usar_30d and n >= 15 and b:
             out[var] = (max(0.7, min(1.4, a / b)), f"30 días ({n})")
             continue
         _, ev = leer_tabla("evaluacion_meteo_modelos.csv")
@@ -290,7 +298,11 @@ def nuclear_prevista(base, nuc_f, fechas):
     en la potencia indisponible anunciada a ENTSO-E entre ese día y el día previsto (recargas, paradas y
     vueltas a la red). Si falta la indisponibilidad de alguno de los dos días, se repite el último real.
     Prueba con las previsiones congeladas (oct-nov 2026): error medio de la nuclear 217 → 109 MW y, en los
-    días con inicio o fin de parada, error del precio diario 20,0 → 17,5 €/MWh (en el resto, igual)."""
+    días con inicio o fin de parada, error del precio diario 20,0 → 17,5 €/MWh (en el resto, igual).
+    22-dic-2026: las paradas anunciadas se descuentan, pero una VUELTA anunciada no se suma hasta que se ve en la
+    generación real. Del 16 al 21-dic el aviso de vuelta de un reactor (~1 GW) se fue retrasando día a día y el
+    previsor contó ese 1 GW cada día sin que llegara (recalculado: error del precio del 16 al 23-dic 30,5 → 26,3;
+    antes, igual). Una vuelta puntual se cuenta con 1-2 días de retraso, cuando aparece en el dato real."""
     nuc = base.nuclear_mw(nuc_f)
     try:
         ind = leer_ancho("espana_nuclear_indisponible.csv")
@@ -306,7 +318,11 @@ def nuclear_prevista(base, nuc_f, fechas):
         if i0 is None or i1 is None:
             out[f] = (nuc, "último real")
         else:
-            out[f] = (max(0.0, nuc + i0 - i1), "último real ± paradas anunciadas")
+            cambio = i0 - i1                  # > 0: el aviso dice que habrá MÁS nuclear que en el último dato real
+            if cambio > 0:
+                out[f] = (nuc, "último real (vuelta anunciada sin confirmar)")
+            else:
+                out[f] = (max(0.0, nuc + cambio), "último real ± paradas anunciadas")
     return out
 
 def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
