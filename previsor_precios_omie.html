@@ -239,6 +239,7 @@ const fdia = f => { const d=new Date(f+"T12:00:00"); return DIAS_SEM[d.getDay()]
 const media = a => { const v=a.filter(x=>x!=null); return v.length? v.reduce((s,x)=>s+x,0)/v.length : null; };
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const NIVEL = {barato:"▼ Barato", medio:"● Medio", caro:"▲ Caro"};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // número con signo, sin «+−0»: se redondea antes de decidir el signo
 const conSigno = (x,d=0) => { if(x==null||isNaN(x)) return "–"; const r=Number(Number(x).toFixed(d)); return (r>0?"+":"")+fmt(r===0?0:r,d); };
 // Marcas de tiempo: desde el 16-dic-2026 llegan con su zona (UTC, «+00:00»); las anteriores, sin zona, ya están en hora
@@ -336,9 +337,15 @@ function cabecera(){
   $("#sub").textContent = P ? `Previsión emitida el ${horaEs(P.generada)} · datos actualizados el ${horaEs(D.generado)} (hora peninsular)` : "Sin previsión emitida todavía";
   // aviso si los datos tienen más de 26 h (hay dos ejecuciones al día: algo ha fallado)
   const g = fechaHora(D.generado), horas = g ? (Date.now()-g.getTime())/36e5 : 0;
-  if(horas > 26){
+  const avisos = [];
+  if(horas > 26) avisos.push(`Los datos no se actualizan desde el ${horaEs(D.generado)} (hace ${fmt(horas/24,1)} días). Puede haber fallado la ejecución diaria en GitHub: la previsión mostrada puede estar desfasada.`);
+  // vigilancia automática del previsor (entradas fuera de lo normal o errores recientes grandes)
+  const V = D.vigilancia;
+  if(V && V.alarmas && V.alarmas.length) avisos.push(`<b>Vigilancia del previsor:</b> ${V.alarmas.length===1 ? "hay un punto" : `hay ${V.alarmas.length} puntos`} que revisar; la previsión puede ser menos fiable de lo habitual.<ul style="margin:4px 0 0 18px;padding:0">` +
+    V.alarmas.slice(0,6).map(a=>`<li>${esc(a.texto)}</li>`).join("") + (V.alarmas.length>6 ? `<li>… y ${V.alarmas.length-6} más</li>` : "") + "</ul>");
+  if(avisos.length){
     $("#aviso").style.display = "";
-    $("#aviso").textContent = `⚠ Los datos no se actualizan desde el ${horaEs(D.generado)} (hace ${fmt(horas/24,1)} días). Puede haber fallado la ejecución diaria en GitHub: la previsión mostrada puede estar desfasada.`;
+    $("#aviso").innerHTML = avisos.map(t=>"⚠ "+t).join("<br>");
   }
   $("#umbrales").textContent = `barato hasta ${fmt(UMBRALES[0])} €/MWh, medio de ${fmt(UMBRALES[0]+1)} a ${fmt(UMBRALES[1])} y caro desde ${fmt(UMBRALES[1]+1)}`;
   // resumen del acierto de los últimos 30 días (D+2 a D+5, con el precio real ya conocido)

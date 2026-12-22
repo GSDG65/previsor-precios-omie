@@ -454,7 +454,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
 # ============================================================================
 # Exportación para la herramienta HTML
 # ============================================================================
-def exportar(base, prevision, cal, verif, sombra=None):
+def exportar(base, prevision, cal, verif, sombra=None, vigilancia=None):
     # previsiones congeladas de los últimos 75 días (para comparar previsión y realidad día a día)
     archivos = sorted(glob.glob(os.path.join(PREV_DIR, "prevision_*.json")))[-80:]
     prev_por_dia = {}
@@ -520,7 +520,7 @@ def exportar(base, prevision, cal, verif, sombra=None):
 
     datos = {"generado": ahora_utc(), "umbrales_semaforo": list(SEMAFORO_UMBRALES),
              "franjas": [{"id": n, "nombre": NOMBRES_FRANJA[n], "desde": a, "hasta": b} for n, a, b in FRANJAS],
-             "prevision": prevision, "historico": historico, "metricas": metricas,
+             "prevision": prevision, "historico": historico, "metricas": metricas, "vigilancia": vigilancia,
              "persistencia_mae_90d": pers,
              "calibracion": {str(h): c for h, c in cal.items()},
              "verificadas": len(verif), "sombra": sombra}
@@ -659,7 +659,14 @@ def main():
                         f"(sombra {r['mae_sombra']:.1f}, previsor {r['mae_previsor']:.1f}; {r['franjas']} franjas)")
     except Exception as e:
         log(f"   ! sombra + solar: {e}")
-    exportar(base, prevision, cal, verif, sombra)
+    # vigilancia automática (entradas de la previsión y errores recientes): tampoco debe impedir nada
+    vigilancia = None
+    try:
+        import previsor_vigilancia
+        vigilancia = previsor_vigilancia.vigilar(base, prevision, verif, HOY)
+    except Exception as e:
+        log(f"   ! vigilancia: {e}")
+    exportar(base, prevision, cal, verif, sombra, vigilancia)
     log(f"Terminado en {(time.time() - t0) / 60:.1f} min")
 
 if __name__ == "__main__":
