@@ -52,6 +52,27 @@ SESGO_VENTANA = 30
 # precio diario −1 %, de las franjas −5 % y horquilla algo más fiable; mejor en D+5, algo peor en D+2–D+4.
 # Se desactiva con "sesgo_por_viento": false en config_previsor.json.
 SESGO_POR_VIENTO = True
+# Tope del sesgo de calibración (en ratio sobre el coste del ciclo). 0,40 → 0,15 el 23-dic-2026: con las
+# previsiones verificadas (20-oct a 23-dic) el error medio de las franjas baja de 31,9 a 30,0 €/MWh y a
+# D+1 queda igual (15,2); el 23-dic-2026 el sesgo del tramo de mucho viento (+0,35) metió +31 €/MWh.
+# Se cambia con "sesgo_max" en config_previsor.json.
+SESGO_MAX = 0.15
+# A D+1 se usa la demanda prevista por REE en lugar de la del modelo (23-dic-2026): del 18-oct al
+# 22-dic-2026 su error medio diario fue de 382 MW frente a 776 del modelo. Se desactiva con
+# "demanda_ree_d1": false en config_previsor.json.
+DEMANDA_REE_D1 = True
+
+def demanda_ree(fecha):
+    """Demanda horaria prevista por REE para fecha (24 valores en MW) o None si falta alguna hora."""
+    _, filas = leer_tabla("espana_demanda_prevista_d1.csv")
+    r = filas.get(fecha)
+    if not r:
+        return None
+    try:
+        v = [float(r[f"h{h:02d}"]) for h in range(24)]
+    except (KeyError, TypeError, ValueError):
+        return None
+    return v if all(x > 5000 for x in v) else None
 
 # ============================================================================
 # Meteo prevista → índices horarios
@@ -159,7 +180,8 @@ def calibrar(base, cfg=None):
             return None
         pesos = [SESGO_DECAIMIENTO ** (len(xs) - 1 - i) for i in range(len(xs))]
         s = sum(x * w for x, w in zip(xs, pesos)) / sum(pesos)
-        return round(max(-0.4, min(0.4, s)), 4)
+        tope = (cfg or {}).get("sesgo_max", SESGO_MAX)
+        return round(max(-tope, min(tope, s)), 4)
 
     def sesgo_de(filas_sel, n):
         return media_decaida([(real - p50b) / coste for _, fr, real, coste, p50b, _ in filas_sel if fr == n])
@@ -368,6 +390,14 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
             log(f"   ! sin previsión de demanda para {obj}")
             continue
         dem = [x * f_dem for x in dem]
+        dem_fuente = "modelo"
+        if hz == 1 and cfg.get("demanda_ree_d1", DEMANDA_REE_D1):
+            dr = demanda_ree(obj)
+            if dr:
+                log(f"   demanda {obj}: REE {media(dr):.0f} MW (modelo {media(dem):.0f} MW)")
+                dem, dem_fuente = dr, "REE"
+            else:
+                log(f"   ! sin demanda prevista de REE para {obj}: se usa la del modelo")
         eolI = [x * ce_corr for x in m["eol"]]
         solI = [x * cs_corr for x in m["sol"]]
         info_meteo = {"fuente": "por defecto (best_match)", "eol_defecto": round(media(m["eol"]), 4),
@@ -407,7 +437,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
             "meteo": info_meteo,
             "analogos": pr["analogos"],
             "entradas": {"coste_ccgt": round(coste, 2), "temp_media": round(temp_m, 1),
-                         "demanda_mw": [round(x) for x in dem],
+                         "demanda_mw": [round(x) for x in dem], "demanda_fuente": dem_fuente,
                          "eolica_mw": [round(x * cap[0]) for x in eolI],
                          "solar_mw": [round(x * cap[1]) for x in solI],
                          "nuclear_mw": round(nuc_d), "nuclear_fuente": nuc_fuente, "residual_mw": [round(x) for x in d["R"]],

@@ -321,7 +321,17 @@ def prever_demanda(base, fecha, temp_media, antes_de):
     tipo = tipo_dia(obj)
     ref = dt.date.fromisoformat(antes_de)
     cand = []
-    for f in base.dem:
+    if es_vispera_especial(obj):
+        # Nochebuena / Nochevieja: solo se comparan entre sí (de los últimos 2 años), por temperatura
+        for f in base.dem:
+            d = dt.date.fromisoformat(f)
+            edad = (ref - d).days
+            if f >= antes_de or edad > 730 or f not in base.temp or not es_vispera_especial(d):
+                continue
+            cand.append((abs(media(base.temp[f]) - temp_media) / 2.5, edad, f))
+        if len(cand) < 2:
+            cand = []            # sin casos suficientes: se sigue con la búsqueda normal
+    for f in ([] if cand else base.dem):
         if f >= antes_de:
             continue
         d = dt.date.fromisoformat(f)

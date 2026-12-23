@@ -783,6 +783,14 @@ def festivos_nacionales(y):
     s.add(_pascua(y) - dt.timedelta(days=2))     # Viernes Santo
     return s
 
+# Nochebuena y Nochevieja (23-dic-2026): oficialmente laborables, pero la demanda baja como un festivo
+# (24-dic-2025: 26,8 GW frente a 30,6 del día anterior). Solo cambia la previsión de demanda; para el
+# precio se siguen tratando como laborables (prueba del 24-dic-2026: como festivo el precio salía peor).
+VISPERAS_ESPECIALES = [(12, 24), (12, 31)]
+
+def es_vispera_especial(fecha):
+    return (fecha.month, fecha.day) in VISPERAS_ESPECIALES
+
 def tipo_dia(fecha):
     """0 laborable · 1 sábado · 2 domingo/festivo · 3 puente (laborable entre festivo y fin de semana)"""
     fest = festivos_nacionales(fecha.year)
