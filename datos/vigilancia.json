@@ -1,0 +1,22 @@
+{
+ "generado": "2026-12-23T19:48:17+00:00",
+ "fecha": "2026-12-23",
+ "emitida": "2026-12-23",
+ "alarmas": [
+  {
+   "origen": "resultados",
+   "tipo": "error",
+   "texto": "Error medio de los días 12-22 a 12-24 de 41 €/MWh, frente a 24 de los 60 días anteriores."
+  }
+ ],
+ "metricas": {
+  "dias": [
+   "2026-12-22",
+   "2026-12-24"
+  ],
+  "error_3d": 40.8,
+  "error_60d": 23.8,
+  "cobertura_5d_pct": 60
+ },
+ "avisado_movil": "2026-12-23"
+}
