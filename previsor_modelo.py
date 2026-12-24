@@ -163,11 +163,38 @@ PESOS_RASGOS = [1.0, 1.0, 1.3, 1.0, 1.2, 0.6,      # franjas (más peso al valle
                 0.5, 0.5,                          # estación
                 0.6]                               # fin de semana / festivo
 
+# Precio de Francia como rasgo de los análogos (24-dic-2026). Se usa el último precio francés ya publicado
+# al emitir (el del día siguiente), en ratio sobre el coste del ciclo, con el mismo desfase para los días
+# históricos. Prueba 1-jul-2025 a 21-dic-2026 (2.138 previsiones a D+2–D+5): error 13,9 → 13,4 €/MWh, D+2
+# 12,0 → 10,9. Solo entran como análogos los días con precio francés (desde el 31-dic-2023). Si falta el
+# precio francés del día de referencia se busca como hasta ahora. Se desactiva con "francia_analogos": false.
+FRANCIA_ANALOGOS = True
+FRANCIA_PESO = 1.0
+# Navidad (24-dic a 6-ene) con análogos solo de esas mismas fechas de años anteriores (24-dic-2026); en
+# los festivos (25-dic, 1-ene, 6-ene) solo festivos navideños y domingos de la ventana. Navidad 2025-26:
+# error 15,7 → 12,9 €/MWh; 25-dic-2026 con las entradas emitidas: 174–185 → 140–151 (real 113). Se
+# desactiva con "navidad_analogos": false.
+NAVIDAD_ANALOGOS = True
+NAVIDAD_MIN_DIAS = 8
+
+def es_navidad(fecha):
+    d = dt.date.fromisoformat(fecha)
+    return (d.month == 12 and d.day >= 24) or (d.month == 1 and d.day <= 6)
+
+def es_festivo_navidad(fecha):
+    d = dt.date.fromisoformat(fecha)
+    return (d.month, d.day) in ((12, 25), (1, 1), (1, 6))
+
 class Analogos:
     """Catálogo de días históricos con rasgos y ratios, para buscar análogos."""
     def __init__(self, base):
         self.base = base
         cfg = base.cfg
+        try:
+            self.fr = leer_ancho("francia_precio_horario.csv")
+        except Exception:
+            self.fr = {}
+        self._fr_hist = {}
         self.dias = []
         for f in base.fechas:
             if cfg["excluir_desde"] <= f <= cfg["excluir_hasta"]:
@@ -194,16 +221,60 @@ class Analogos:
             sd = math.sqrt(sum((x - m) ** 2 for x in xs) / len(xs)) or 1.0
             self.escala.append(sd)
 
+    def rasgo_francia(self, fecha, desfase, emitida):
+        """Precio medio de Francia / coste del ciclo del día min(fecha − desfase, emitida + 1), o None."""
+        dP = min((dt.date.fromisoformat(fecha) - dt.timedelta(days=desfase)).isoformat(),
+                 (dt.date.fromisoformat(emitida) + dt.timedelta(days=1)).isoformat())
+        p = self.fr.get(dP)
+        if not p or any(v is None for v in p):
+            return None
+        gs = [f for f, v in self.base.gas.items() if v is not None and f <= dP]
+        if not gs:
+            return None
+        c = self.base.coste_ccgt(dP, gas=self.base.gas[max(gs)])
+        return media(p) / c if c else None
+
+    def _francia_hist(self, desfase):
+        if desfase not in self._fr_hist:
+            v = {h["fecha"]: self.rasgo_francia(h["fecha"], desfase,
+                                                (dt.date.fromisoformat(h["fecha"]) - dt.timedelta(days=1)).isoformat())
+                 for h in self.dias}
+            xs = [x for x in v.values() if x is not None]
+            m = sum(xs) / len(xs) if xs else 0.0
+            esc = math.sqrt(sum((x - m) ** 2 for x in xs) / len(xs)) if xs else 1.0
+            self._fr_hist[desfase] = (v, esc or 1.0)
+        return self._fr_hist[desfase]
+
     def buscar(self, d, antes_de, k=40, vida_media_dias=365):
-        """Análogos de d entre días < antes_de. Devuelve [(dia, peso)]."""
+        """Análogos de d entre días < antes_de. Devuelve [(dia, peso)].
+           d["francia"] = (desfase, rasgo) añade el precio de Francia como rasgo;
+           d["navidad"] = True limita los análogos a la Navidad de años anteriores si d cae en Navidad."""
         x = rasgos(d)
         ref = dt.date.fromisoformat(antes_de)
+        pool = self.dias
+        if d.get("navidad") and es_navidad(d["fecha"]):
+            if es_festivo_navidad(d["fecha"]):
+                nav = [h for h in self.dias if h["fecha"] < antes_de and es_navidad(h["fecha"])
+                       and (es_festivo_navidad(h["fecha"]) or h["tipo"] == 2)]
+            else:
+                nav = [h for h in self.dias if h["fecha"] < antes_de and es_navidad(h["fecha"])]
+            if len(nav) >= NAVIDAD_MIN_DIAS:
+                pool, k, vida_media_dias = nav, min(k, len(nav)), 10 ** 6
+        fr = d.get("francia")
+        if fr:
+            fr_hist, fr_esc = self._francia_hist(fr[0])
+            peso_fr = self.base.cfg.get("francia_peso", FRANCIA_PESO)
         cand = []
-        for h in self.dias:
+        for h in pool:
             if h["fecha"] >= antes_de:
                 continue
-            dist = math.sqrt(sum(PESOS_RASGOS[i] * ((x[i] - h["rasgos"][i]) / self.escala[i]) ** 2
-                                 for i in range(len(x))))
+            d2 = sum(PESOS_RASGOS[i] * ((x[i] - h["rasgos"][i]) / self.escala[i]) ** 2 for i in range(len(x)))
+            if fr:
+                hf = fr_hist.get(h["fecha"])
+                if hf is None:
+                    continue
+                d2 += peso_fr * ((fr[1] - hf) / fr_esc) ** 2
+            dist = math.sqrt(d2)
             edad = (ref - dt.date.fromisoformat(h["fecha"])).days
             rec = 0.5 ** (edad / vida_media_dias)
             cand.append((dist - 0.35 * math.log(rec), dist, rec, h))   # la antigüedad penaliza un poco la cercanía

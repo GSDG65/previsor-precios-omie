@@ -61,6 +61,30 @@ SESGO_MAX = 0.15
 # 22-dic-2026 su error medio diario fue de 382 MW frente a 776 del modelo. Se desactiva con
 # "demanda_ree_d1": false en config_previsor.json.
 DEMANDA_REE_D1 = True
+# Sesgo reciente (error del modelo con entradas reales en los últimos 14 días), 24-dic-2026: se acota a
+# ±0,15 y se anula si el último precio publicado se separa de la media de la semana anterior más de 0,35
+# veces el coste del ciclo (cambio de régimen: tras la calma de dic-2026 sumaba +20 €/MWh cuando el precio
+# ya había bajado). Se cambia con "sesgo_reciente_max" y "sesgo_reciente_cambio" en config_previsor.json.
+SESGO_RECIENTE_MAX = 0.15
+SESGO_RECIENTE_CAMBIO = 0.35
+
+def ajustar_sesgo_reciente(base, s, emitida, cfg):
+    """Acota el sesgo reciente y lo anula si hay cambio brusco de régimen. Devuelve (sesgo, nota)."""
+    tope = cfg.get("sesgo_reciente_max", SESGO_RECIENTE_MAX)
+    umbral = cfg.get("sesgo_reciente_cambio", SESGO_RECIENTE_CAMBIO)
+    e = dt.date.fromisoformat(emitida)
+    f1 = (e + dt.timedelta(days=1)).isoformat()
+    p1 = base.precio.get(f1)
+    prev = [base.precio.get((e - dt.timedelta(days=j)).isoformat()) for j in range(7)]
+    prev = [media(p) for p in prev if p and None not in p]
+    gs = [f for f, v in base.gas.items() if v is not None and f <= f1]
+    c = base.coste_ccgt(f1, gas=base.gas[max(gs)]) if gs else None
+    if umbral and p1 and None not in p1 and prev and c:
+        salto = abs(media(p1) - media(prev)) / c
+        if salto > umbral:
+            return {n: 0.0 for n in s}, f"anulado por cambio brusco ({salto:.2f} × coste)"
+    acotado = {n: max(-tope, min(tope, v)) for n, v in s.items()}
+    return acotado, ("acotado a ±%.2f" % tope) if acotado != s else "sin cambios"
 
 def demanda_ree(fecha):
     """Demanda horaria prevista por REE para fecha (24 valores en MW) o None si falta alguna hora."""
@@ -365,7 +389,9 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
     llen = base.llenado(emitida)
     cap = base.cap_actual
     f_dem = factor_nivel_demanda(base, emitida)
-    s_rec = sesgo_reciente(base, an, emitida)
+    s_rec_bruto = sesgo_reciente(base, an, emitida)
+    s_rec, nota_srec = ajustar_sesgo_reciente(base, s_rec_bruto, emitida, cfg)
+    log(f"   sesgo reciente: {nota_srec}")
     log(f"   gas {gas_act:.2f} €/MWh ({ult_gas}) · nuclear {nuc:.0f} MW ({nuc_f}) · embalses {llen} % · "
         f"pot. efectiva eól {cap[0]:.0f} / FV {cap[1]:.0f} MW · nivel demanda ×{f_dem:.3f}")
 
@@ -417,6 +443,15 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
         d = {"fecha": obj, "dem": dem, "eolI": eolI, "solI": solI, "nuc": nuc_d, "cap": cap, "temp": m["temp"],
              "llenado": llen, "tipo": tipo_dia(dt.date.fromisoformat(obj))}
         d["R"] = base.residual(dem, eolI, solI, nuc, cap)
+        fr_rasgo = None
+        if cfg.get("francia_analogos", FRANCIA_ANALOGOS):
+            fr_rasgo = an.rasgo_francia(obj, max(hz - 1, 1), emitida)
+            if fr_rasgo is not None:
+                d["francia"] = (max(hz - 1, 1), fr_rasgo)
+            else:
+                log(f"   ! sin precio de Francia para {obj}: análogos sin Francia")
+        if cfg.get("navidad_analogos", NAVIDAD_ANALOGOS):
+            d["navidad"] = True
         coste = base.coste_ccgt(obj, gas=base.gas.get(obj, gas_act))
         c_h = cal.get(hz, {"sesgo": {}, "ensanche": 1.0, "ensanche_franja": {}})
         decaimiento = max(0.4, 1.0 - 0.12 * (hz - 1))          # el sesgo reciente pesa menos a más horizonte
@@ -440,6 +475,8 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
                          "demanda_mw": [round(x) for x in dem], "demanda_fuente": dem_fuente,
                          "eolica_mw": [round(x * cap[0]) for x in eolI],
                          "solar_mw": [round(x * cap[1]) for x in solI],
+                         "francia_ratio": round(fr_rasgo, 3) if fr_rasgo is not None else None,
+                         "navidad": bool(d.get("navidad") and es_navidad(obj)),
                          "nuclear_mw": round(nuc_d), "nuclear_fuente": nuc_fuente, "residual_mw": [round(x) for x in d["R"]],
                          "llenado_pct": llen,
                          # Portugal: índices previstos guardados para evaluarlos (el modelo aún no los usa)
@@ -460,7 +497,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
     salida = {"emitida": emitida, "generada": ahora_utc(),
               "gas": gas_act, "gas_fecha": ult_gas, "precio_ref_28d": round(precio_ref, 2),
               "coste_ref_28d": round(coste_ref, 2), "cap_efectiva_mw": [round(cap[0]), round(cap[1])],
-              "correccion_meteo": [round(ce_corr, 3), round(cs_corr, 3)], "sesgo_reciente": s_rec,
+              "correccion_meteo": [round(ce_corr, 3), round(cs_corr, 3)], "sesgo_reciente": s_rec, "sesgo_reciente_bruto": s_rec_bruto, "sesgo_reciente_nota": nota_srec,
               "dias": dias}
     with open(ruta, "w", encoding="utf-8") as f:
         json.dump(salida, f, ensure_ascii=False)
