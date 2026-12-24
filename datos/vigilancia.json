@@ -1,22 +1,27 @@
 {
- "generado": "2026-12-23T21:18:26+00:00",
- "fecha": "2026-12-23",
- "emitida": "2026-12-23",
+ "generado": "2026-12-24T19:34:42+00:00",
+ "fecha": "2026-12-24",
+ "emitida": "2026-12-24",
  "alarmas": [
   {
    "origen": "resultados",
+   "tipo": "cobertura",
+   "texto": "Solo el 45 % de los precios reales de los últimos 5 días cayó dentro de la horquilla (objetivo 80 %)."
+  },
+  {
+   "origen": "resultados",
    "tipo": "error",
-   "texto": "Error medio de los días 12-22 a 12-24 de 41 €/MWh, frente a 24 de los 60 días anteriores."
+   "texto": "Error medio de los días 12-23 a 12-25 de 50 €/MWh, frente a 24 de los 60 días anteriores."
   }
  ],
  "metricas": {
   "dias": [
-   "2026-12-22",
-   "2026-12-24"
+   "2026-12-23",
+   "2026-12-25"
   ],
-  "error_3d": 40.8,
-  "error_60d": 23.8,
-  "cobertura_5d_pct": 60
+  "error_3d": 50.4,
+  "error_60d": 23.7,
+  "cobertura_5d_pct": 45
  },
- "avisado_movil": "2026-12-23"
+ "avisado_movil": "2026-12-24"
 }
