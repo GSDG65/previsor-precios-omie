@@ -4,7 +4,7 @@ Registro oficial de lo que está aplicado, decidido, descartado y pendiente. Lo 
 y lo actualiza el taller con cada cambio. La comunicación diaria (avisos, informes, propuestas, respuestas de Germán)
 va en el documento «Buzón del previsor OMIE»: https://claude.ai/artifact/LRXURj3ufypYv6su68Vm8m
 
-Última actualización: 2026-12-26 (taller).
+Última actualización: 2026-12-27 (taller).
 
 ## 1. Quién trabaja en el previsor y cómo se coordina
 
@@ -52,6 +52,7 @@ aprobación; explicaciones claras ("no me des estos sustos").
 
 | Fecha | Commit | Cambio | Por qué / resultado de la prueba |
 | --- | --- | --- | --- |
+| 2026-12-27 | (este) | Sesgo de calibración desactivado (se sigue calculando: sesgo_cal_calculado; el ensanche de la horquilla se mantiene). Análogos navideños desactivados | Calibración: prueba de 18 meses 14,0 → 13,3 €/MWh sin ella; publicadas 17-nov a 27-dic 25,4 → 22,7. Navidad: sus días de referencia son de años con gas a 28–35 €/MWh (hoy 63–70) y el 26–27 dic empeoró 13–35 €/MWh. Se reactivan con calibrar_sesgo / navidad_analogos en config_previsor.json |
 | 2026-12-24 | 06699eb | Precio de Francia como rasgo de los análogos; Navidad (24-dic a 6-ene) con análogos navideños de años anteriores; sesgo reciente acotado a ±0,15 y anulado si el último precio publicado se aleja más de 0,35×coste de la semana previa | Error D+2–D+5 jul-2025→dic-2026 13,9 → 13,3 €/MWh; D+2 12,0 → 10,7; Navidad 2025-26 15,7 → 13,5. 25-dic-2026: previsión 122 (antes 172–190), real 113. Se desactiva con francia_analogos / navidad_analogos / sesgo_reciente_max / sesgo_reciente_cambio en config_previsor.json |
 | 2026-12-23 | f86b081 | Demanda prevista por REE a D+1; Nochebuena y Nochevieja con demanda propia; tope del sesgo de calibración ±0,15 | Propuesto por la vigilancia diaria y aprobado por Germán. Error de demanda D+1 776 → 382 MW; 24-dic modelo 31,2 GW frente a REE 26,8 |
 | 2026-12-22 | 748a3f1 | Vigilancia automática (entradas y resultados) con aviso en el visor y notificación | Detectar a tiempo fallos como el del 12–21 dic |
@@ -76,6 +77,10 @@ aprobación; explicaciones claras ("no me des estos sustos").
   valle (−23 €/MWh, análisis del 13-dic).
 - La curva eólica moderna (2/9,5 m/s) acierta mejor la producción pero no mejora el precio.
 
+- Revisión del 26-dic-2026 (capas): con entradas reales el modelo erraba 12–16 €/MWh en nov-dic; la eólica prevista explicó el empeoramiento del 12 al 23-dic (factor ×1,4); la calibración añadía error encima del sesgo reciente.
+- Fallo encontrado el 26-dic-2026: la nuclear prevista (paradas anunciadas, desde el 26-nov) nunca ha entrado en la demanda residual, que usa el último dato real. Sin efecto en diciembre (nuclear real fija en 6,1 GW). Pendiente de corregir cuando haya una parada anunciada con la que probarlo.
+- 24–27 dic 2026: con demanda de REE y sin ajustes, el modelo y las variantes en sombra se pasan 25–40 €/MWh (festivos, Francia muy barata, gas bajando, más hidráulica): sin explicar.
+
 ## 5. Descartado (no volver a proponer salvo datos nuevos)
 
 - Curva no lineal / moderna de la eólica para el precio (no mejora el precio).
@@ -84,11 +89,14 @@ aprobación; explicaciones claras ("no me des estos sustos").
 - Horquilla asimétrica; varios puntos por zona solar para nieblas.
 - Precios a plazo OMIP (erraban más: 41,1 frente a 20,4; histórico de pago).
 - Quitar del todo el sesgo reciente (empeora 13,9 → 15,2).
+- Nivel de gas como rasgo de los análogos (13,3 → 13,5).
 
 ## 6. Pendientes
 
-- Investigar el error del 26 y 27-dic-2026 (previsto 142–156 y 143–155; real 112 y 56): alarmas de la vigilancia del 26-dic
-  (cobertura 20 %, error de 3 días 72 €/MWh).
+- Corregir la nuclear prevista en la demanda residual (actualizacion_diaria.py usa nuc en vez de nuc_d) y probarla con la próxima parada anunciada.
+- Demanda a D+2–D+5: probar la previsión semanal de ENTSO-E (el modelo se pasó 3–3,6 GW el 25 y 26-dic).
+- Vigilar si el exceso de los festivos (24–27 dic) sigue en enero.
+- Revisar el factor de corrección de la eólica a D+4/D+5 (×1,05–1,09): en diciembre la media de modelos sin corregir acertaba mejor.
 - Evaluar D+1 a ciegas (emisión a media mañana, antes de que OMIE publique). Decide Germán.
 - Sesgo por tipo de día (laborable / fin de semana-festivo) en la calibración.
 - Bombeo y exportación a Francia en las horas centrales.

@@ -66,6 +66,12 @@ DEMANDA_REE_D1 = True
 # veces el coste del ciclo (cambio de régimen: tras la calma de dic-2026 sumaba +20 €/MWh cuando el precio
 # ya había bajado). Se cambia con "sesgo_reciente_max" y "sesgo_reciente_cambio" en config_previsor.json.
 SESGO_RECIENTE_MAX = 0.15
+# Sesgo de calibración (el aprendido de las previsiones verificadas) DESACTIVADO el 26-dic-2026: corrige lo mismo
+# que el sesgo reciente pero con más retraso, y al cambiar la situación empuja al lado contrario. Prueba de 18
+# meses (jul-2025 a dic-2026, D+2–D+5): con él 14,0 €/MWh, sin él 13,3; previsiones publicadas del 17-nov al
+# 27-dic-2026: 25,4 → 22,7. Se sigue calculando (sesgo_cal_calculado en el JSON) y se sigue aplicando el
+# ensanche de la horquilla. Se reactiva con "calibrar_sesgo": true en config_previsor.json.
+CALIBRAR_SESGO = False
 SESGO_RECIENTE_CAMBIO = 0.35
 
 def ajustar_sesgo_reciente(base, s, emitida, cfg):
@@ -458,6 +464,9 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
         ajuste_bruto = {n: s_rec[n] * decaimiento for n, _, _ in FRANJAS}
         bruto = prever_dia(an, d, emitida, coste, ajuste=ajuste_bruto)
         sesgo_dia, tramo_viento = sesgo_para_dia(c_h, media(eolI) * cap[0])
+        sesgo_calculado = sesgo_dia
+        if not cfg.get("calibrar_sesgo", CALIBRAR_SESGO):
+            sesgo_dia = {n: 0.0 for n, _, _ in FRANJAS}
         ajuste = {n: ajuste_bruto[n] + sesgo_dia.get(n, 0.0) for n, _, _ in FRANJAS}
         pr = prever_dia(an, d, emitida, coste, ajuste=ajuste,
                         ensanche=c_h.get("ensanche_franja") or c_h["ensanche"])
@@ -482,7 +491,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
                          # Portugal: índices previstos guardados para evaluarlos (el modelo aún no los usa)
                          "portugal": {k: [None if x is None else round(x, 4) for x in m[k]]
                                       for k in ("eol_pt", "sol_pt", "temp_pt") if m.get(k)}},
-            "sesgo_cal": sesgo_dia, "tramo_viento": tramo_viento, "ensanche": c_h["ensanche"],
+            "sesgo_cal": sesgo_dia, "sesgo_cal_calculado": sesgo_calculado, "tramo_viento": tramo_viento, "ensanche": c_h["ensanche"],
             "ensanche_franja": c_h.get("ensanche_franja", {}),
         })
     if medias_dia:

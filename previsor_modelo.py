@@ -174,7 +174,9 @@ FRANCIA_PESO = 1.0
 # los festivos (25-dic, 1-ene, 6-ene) solo festivos navideños y domingos de la ventana. Navidad 2025-26:
 # error 15,7 → 12,9 €/MWh; 25-dic-2026 con las entradas emitidas: 174–185 → 140–151 (real 113). Se
 # desactiva con "navidad_analogos": false.
-NAVIDAD_ANALOGOS = True
+# DESACTIVADO el 26-dic-2026: los días navideños de años anteriores son de gas a 28–35 €/MWh (hoy 63–70) y el
+# 26 y 27-dic-2026 empeoraron entre 13 y 35 €/MWh. Se reactiva con "navidad_analogos": true.
+NAVIDAD_ANALOGOS = False
 NAVIDAD_MIN_DIAS = 8
 
 def es_navidad(fecha):
