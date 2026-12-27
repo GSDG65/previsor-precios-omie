@@ -72,6 +72,17 @@ SESGO_RECIENTE_MAX = 0.15
 # 27-dic-2026: 25,4 → 22,7. Se sigue calculando (sesgo_cal_calculado en el JSON) y se sigue aplicando el
 # ensanche de la horquilla. Se reactiva con "calibrar_sesgo": true en config_previsor.json.
 CALIBRAR_SESGO = False
+# Persistencia (27-dic-2026): la previsión de D+2 a D+5 se acerca un 15 % al último precio publicado (el del
+# día siguiente a la emisión), en proporción al coste del ciclo. Se desplaza igual todo el día (P10, P50, P90,
+# franjas y horas). Prueba de 18 meses (jul-2025 a dic-2026): 13,3 → 12,6 €/MWh, mejor o igual en todos los
+# periodos salvo oct-dic 2025 (+0,2); publicadas sin calibración del 17-nov al 28-dic-2026: 26,6 → 23,0.
+# D+1 no se toca. Se cambia con "peso_persistencia" (0 = desactivado) en config_previsor.json.
+PESO_PERSISTENCIA = 0.15
+# Nivel de la demanda de D+2 a D+5 corregido con la de REE a D+1 (27-dic-2026): k = demanda REE de mañana /
+# demanda del modelo para mañana; a D+2 se aplica la mitad de la diferencia y a D+3–D+5 un cuarto. Error de la
+# demanda D+2–D+5 (jun-2024 a dic-2026) 732 → 695 MW (fiestas 1.511 → 1.381); precio (prueba de 18 meses)
+# 13,3 → 13,1 €/MWh, y junto con la persistencia 12,4. Se cambia con "peso_demanda_ree" en config_previsor.json.
+PESO_DEMANDA_REE = {2: 0.5, 3: 0.25, 4: 0.25, 5: 0.25}
 SESGO_RECIENTE_CAMBIO = 0.35
 
 def ajustar_sesgo_reciente(base, s, emitida, cfg):
@@ -410,6 +421,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
 
     dias = []
     medias_dia = {}
+    k_dem = None
     for hz in HORIZONTES:
         obj = (HOY + dt.timedelta(days=hz)).isoformat()
         m = prev_meteo.get(obj)
@@ -427,9 +439,16 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
             dr = demanda_ree(obj)
             if dr:
                 log(f"   demanda {obj}: REE {media(dr):.0f} MW (modelo {media(dem):.0f} MW)")
+                k_dem = media(dr) / media(dem) if media(dem) else None
                 dem, dem_fuente = dr, "REE"
             else:
                 log(f"   ! sin demanda prevista de REE para {obj}: se usa la del modelo")
+        elif hz >= 2 and k_dem:
+            w_dem = cfg.get("peso_demanda_ree", PESO_DEMANDA_REE)
+            w = w_dem.get(hz, w_dem.get(str(hz), 0.0)) if isinstance(w_dem, dict) else float(w_dem or 0)
+            if w:
+                dem = [x * (1 + (k_dem - 1) * w) for x in dem]
+                dem_fuente = f"modelo ×{1 + (k_dem - 1) * w:.3f} (REE D+1)"
         eolI = [x * ce_corr for x in m["eol"]]
         solI = [x * cs_corr for x in m["sol"]]
         info_meteo = {"fuente": "por defecto (best_match)", "eol_defecto": round(media(m["eol"]), 4),
@@ -470,6 +489,18 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
         ajuste = {n: ajuste_bruto[n] + sesgo_dia.get(n, 0.0) for n, _, _ in FRANJAS}
         pr = prever_dia(an, d, emitida, coste, ajuste=ajuste,
                         ensanche=c_h.get("ensanche_franja") or c_h["ensanche"])
+        persist = None
+        peso_p = cfg.get("peso_persistencia", PESO_PERSISTENCIA)
+        f1 = (dt.date.fromisoformat(emitida) + dt.timedelta(days=1)).isoformat()
+        p1 = base.precio.get(f1)
+        c1 = base.coste_ccgt(f1)
+        if hz >= 2 and peso_p and p1 and None not in p1 and c1:
+            ref = media(p1) / c1 * coste
+            desp = peso_p * (ref - pr["dia"][1])
+            pr["dia"] = [round(x + desp, 2) for x in pr["dia"]]
+            pr["franjas"] = {n: [round(x + desp, 2) for x in v] for n, v in pr["franjas"].items()}
+            pr["horas"] = {k: [round(x + desp, 2) for x in v] for k, v in pr["horas"].items()}
+            persist = {"peso": peso_p, "dia_ref": f1, "precio_ref": round(ref, 2), "desplazamiento": round(desp, 2)}
         real_h = base.precio.get(obj) if hz == 1 else None
         dias.append({
             "fecha": obj, "horizonte": hz, "tipo_dia": d["tipo"],
@@ -491,6 +522,7 @@ def emitir(cfg, base, an, prev_meteo, cal, forzar=False):
                          # Portugal: índices previstos guardados para evaluarlos (el modelo aún no los usa)
                          "portugal": {k: [None if x is None else round(x, 4) for x in m[k]]
                                       for k in ("eol_pt", "sol_pt", "temp_pt") if m.get(k)}},
+            "persistencia": persist,
             "sesgo_cal": sesgo_dia, "sesgo_cal_calculado": sesgo_calculado, "tramo_viento": tramo_viento, "ensanche": c_h["ensanche"],
             "ensanche_franja": c_h.get("ensanche_franja", {}),
         })

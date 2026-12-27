@@ -4,7 +4,7 @@ Registro oficial de lo que está aplicado, decidido, descartado y pendiente. Lo 
 y lo actualiza el taller con cada cambio. La comunicación diaria (avisos, informes, propuestas, respuestas de Germán)
 va en el documento «Buzón del previsor OMIE»: https://claude.ai/artifact/LRXURj3ufypYv6su68Vm8m
 
-Última actualización: 2026-12-27 (taller).
+Última actualización: 2026-12-27 tarde (taller).
 
 ## 1. Quién trabaja en el previsor y cómo se coordina
 
@@ -52,7 +52,8 @@ aprobación; explicaciones claras ("no me des estos sustos").
 
 | Fecha | Commit | Cambio | Por qué / resultado de la prueba |
 | --- | --- | --- | --- |
-| 2026-12-27 | (este) | Sesgo de calibración desactivado (se sigue calculando: sesgo_cal_calculado; el ensanche de la horquilla se mantiene). Análogos navideños desactivados | Calibración: prueba de 18 meses 14,0 → 13,3 €/MWh sin ella; publicadas 17-nov a 27-dic 25,4 → 22,7. Navidad: sus días de referencia son de años con gas a 28–35 €/MWh (hoy 63–70) y el 26–27 dic empeoró 13–35 €/MWh. Se reactivan con calibrar_sesgo / navidad_analogos en config_previsor.json |
+| 2026-12-27 | (este) | Persistencia: D+2–D+5 se acercan un 15 % al último precio publicado (campo "persistencia" del JSON). Demanda de D+2–D+5 corregida con la de REE a D+1 (½ a D+2, ¼ a D+3–D+5; demanda_fuente «modelo ×k (REE D+1)») | Prueba de 18 meses: 13,3 → 12,4 €/MWh juntas (persistencia sola 12,6; demanda sola 13,1); publicadas 17-nov a 28-dic 26,6 → 23,0 con la persistencia. Se cambian con peso_persistencia y peso_demanda_ree |
+| 2026-12-26 | a56bf7b | Sesgo de calibración desactivado (se sigue calculando: sesgo_cal_calculado; el ensanche de la horquilla se mantiene). Análogos navideños desactivados | Calibración: prueba de 18 meses 14,0 → 13,3 €/MWh sin ella; publicadas 17-nov a 27-dic 25,4 → 22,7. Navidad: sus días de referencia son de años con gas a 28–35 €/MWh (hoy 63–70) y el 26–27 dic empeoró 13–35 €/MWh. Se reactivan con calibrar_sesgo / navidad_analogos en config_previsor.json |
 | 2026-12-24 | 06699eb | Precio de Francia como rasgo de los análogos; Navidad (24-dic a 6-ene) con análogos navideños de años anteriores; sesgo reciente acotado a ±0,15 y anulado si el último precio publicado se aleja más de 0,35×coste de la semana previa | Error D+2–D+5 jul-2025→dic-2026 13,9 → 13,3 €/MWh; D+2 12,0 → 10,7; Navidad 2025-26 15,7 → 13,5. 25-dic-2026: previsión 122 (antes 172–190), real 113. Se desactiva con francia_analogos / navidad_analogos / sesgo_reciente_max / sesgo_reciente_cambio en config_previsor.json |
 | 2026-12-23 | f86b081 | Demanda prevista por REE a D+1; Nochebuena y Nochevieja con demanda propia; tope del sesgo de calibración ±0,15 | Propuesto por la vigilancia diaria y aprobado por Germán. Error de demanda D+1 776 → 382 MW; 24-dic modelo 31,2 GW frente a REE 26,8 |
 | 2026-12-22 | 748a3f1 | Vigilancia automática (entradas y resultados) con aviso en el visor y notificación | Detectar a tiempo fallos como el del 12–21 dic |
@@ -81,6 +82,9 @@ aprobación; explicaciones claras ("no me des estos sustos").
 - Fallo encontrado el 26-dic-2026: la nuclear prevista (paradas anunciadas, desde el 26-nov) nunca ha entrado en la demanda residual, que usa el último dato real. Sin efecto en diciembre (nuclear real fija en 6,1 GW). Pendiente de corregir cuando haya una parada anunciada con la que probarlo.
 - 24–27 dic 2026: con demanda de REE y sin ajustes, el modelo y las variantes en sombra se pasan 25–40 €/MWh (festivos, Francia muy barata, gas bajando, más hidráulica): sin explicar.
 
+- 24–28 dic 2026 (datos de REE en tiempo real): la demanda residual real fue 7–10 GW frente a 10–16 previstos a D+2 o más: demanda del modelo +2–3,6 GW (semana de fiestas), eólica −3 GW el 25–26 y fotovoltaica real 6–7 GW frente a 4,7 previstos (en invierno con sol la producción real supera en un 25–35 % al índice × potencia; es lo que estudia la variante «sombra + solar»).
+- El factor anual de la eólica a D+4/D+5 sí ayuda fuera de la época del ×1,4 (error del índice 0,030 → 0,027): se mantiene.
+
 ## 5. Descartado (no volver a proponer salvo datos nuevos)
 
 - Curva no lineal / moderna de la eólica para el precio (no mejora el precio).
@@ -90,13 +94,14 @@ aprobación; explicaciones claras ("no me des estos sustos").
 - Precios a plazo OMIP (erraban más: 41,1 frente a 20,4; histórico de pago).
 - Quitar del todo el sesgo reciente (empeora 13,9 → 15,2).
 - Nivel de gas como rasgo de los análogos (13,3 → 13,5).
+- Previsión semanal de demanda de ENTSO-E (solo mínimo y máximo diarios; error 1.225 MW frente a 768 del modelo).
+- Acercar el precio al de Francia (con o sin capacidad de interconexión): empeora en la prueba de 18 meses.
 
 ## 6. Pendientes
 
 - Corregir la nuclear prevista en la demanda residual (actualizacion_diaria.py usa nuc en vez de nuc_d) y probarla con la próxima parada anunciada.
-- Demanda a D+2–D+5: probar la previsión semanal de ENTSO-E (el modelo se pasó 3–3,6 GW el 25 y 26-dic).
 - Vigilar si el exceso de los festivos (24–27 dic) sigue en enero.
-- Revisar el factor de corrección de la eólica a D+4/D+5 (×1,05–1,09): en diciembre la media de modelos sin corregir acertaba mejor.
+- Fotovoltaica en invierno: adelantar la decisión sobre «sombra + solar» (radiación inclinada), que corrige la infravaloración de la FV con sol.
 - Evaluar D+1 a ciegas (emisión a media mañana, antes de que OMIE publique). Decide Germán.
 - Sesgo por tipo de día (laborable / fin de semana-festivo) en la calibración.
 - Bombeo y exportación a Francia en las horas centrales.
