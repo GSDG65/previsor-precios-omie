@@ -1,158 +1,167 @@
-20:38:59  Actualización diaria · 2026-12-26 · carpeta: /home/runner/work/previsor-precios-omie/previsor-precios-omie
-20:38:59  == OMIE · precios del mercado diario ==
-20:38:59     ya en disco: 2187 días
-20:39:02     listado diario: 1457 ficheros
-20:39:02     días pendientes: 0
-20:39:02     OK · 2187 días (2021-01-01 → 2026-12-27)
-20:39:02     cuartohorarios: 133 días
-20:39:02  == REE · demanda horaria ==
-20:39:03     2026-12 ok
-20:39:04     OK · 2183 días
-20:39:04  == REE · generación diaria por tecnología ==
-20:39:10     2026 ok
-20:39:10     OK · 2183 días · 15 tecnologías
-20:39:10  == REE · reservas de embalses y producible hidráulico ==
-20:39:15     OK · 71 meses
-20:39:15  == MIBGAS · gas day-ahead (GDAES_D+1) ==
-20:39:15     2025: 366 sesiones
-20:39:17     2026: 366 sesiones
-20:39:17     OK · 2187 días · último 2026-12-27 = 63.31 €/MWh
-20:39:17  == Sendeco2 · CO2 (EUA) diario ==
-20:39:18     2025: 256 sesiones
-20:39:19     2026: 254 sesiones
-20:39:20     OK · 1535 sesiones · último 2026-12-24 = 86.78 €/t
-20:39:20  == ENTSO-E · Francia, Portugal e interconexiones ==
-20:39:35     precio Francia: 1092 días (último 2026-12-27)
-20:39:48     demanda Francia: 1089 días (último 2026-12-25)
-20:40:19     intercambio ES→FR: 1088 días (último 2026-12-25)
-20:40:40     demanda prevista D+1 (REE): 1092 días (último 2026-12-27)
-20:40:55     demanda Portugal: 1090 días (último 2026-12-25)
-20:41:11     eólica Portugal: 1090 días (último 2026-12-25)
-20:41:26     solar Portugal: 1090 días (último 2026-12-25)
-20:41:57     intercambio ES→PT: 1090 días (último 2026-12-25)
-20:42:13     capacidad ES→FR día siguiente: 1092 días (último 2026-12-27)
-20:42:31     capacidad FR→ES día siguiente: 1092 días (último 2026-12-27)
-20:43:35     capacidad ES→FR semanal: 0 días
-20:44:38     capacidad FR→ES semanal: 0 días
-20:44:48     capacidad ES→PT día siguiente: 1092 días (último 2026-12-27)
-20:44:57     capacidad PT→ES día siguiente: 1092 días (último 2026-12-27)
-20:45:40     nuclear indisponible: 1105 días, 391 mensajes · próximos días: 12-26 1.0 GW, 12-27 1.0 GW, 12-28 0.0 GW, 12-29 0.0 GW, 12-30 0.0 GW, 12-31 0.0 GW
-20:45:41  == Open-Meteo · meteo horaria por punto ==
-20:45:45     66 puntos · 0 con histórico pendiente · pausa 110 s entre descargas (≈ 0 min)
-20:45:46     Galicia N (Xistral): reanálisis 2026-12-09 → 2026-12-20
-20:45:46     Galicia S (Ourense/Lugo): reanálisis 2026-12-09 → 2026-12-20
-20:45:46     Asturias: reanálisis 2026-12-09 → 2026-12-20
-20:45:46     Soria: reanálisis 2026-12-09 → 2026-12-20
-20:45:46     Galicia W (Coruña int.): reanálisis 2026-12-09 → 2026-12-20
-20:45:46     Burgos (Páramos): reanálisis 2026-12-09 → 2026-12-20
-20:45:46     límite de peticiones alcanzado; espero 2 min…
-20:45:48     Palencia/Valladolid: reanálisis 2026-12-09 → 2026-12-20
-20:45:48     Zamora/León: reanálisis 2026-12-09 → 2026-12-20
-20:45:49     Teruel: reanálisis 2026-12-09 → 2026-12-20
-20:45:49     Zaragoza (Ebro/Moncayo): reanálisis 2026-12-09 → 2026-12-20
-20:45:50     Huesca: reanálisis 2026-12-09 → 2026-12-20
-20:45:50     Navarra: reanálisis 2026-12-09 → 2026-12-20
-20:45:50     La Rioja: reanálisis 2026-12-09 → 2026-12-20
-20:45:51     Cataluña (Terra Alta): reanálisis 2026-12-09 → 2026-12-20
-20:45:51     Albacete: reanálisis 2026-12-09 → 2026-12-20
-20:45:51     Cuenca: reanálisis 2026-12-09 → 2026-12-20
-20:47:48     Cádiz (Tarifa): reanálisis 2026-12-09 → 2026-12-20
-20:47:49     Málaga/Granada: reanálisis 2026-12-09 → 2026-12-20
-20:47:50     Almería: reanálisis 2026-12-09 → 2026-12-20
-20:47:51     Murcia: reanálisis 2026-12-09 → 2026-12-20
-20:49:57     Cantabria/País Vasco: reanálisis 2026-12-09 → 2026-12-20
-20:49:58     Badajoz: reanálisis 2026-12-09 → 2026-12-20
-20:50:01     Cáceres: reanálisis 2026-12-09 → 2026-12-20
-20:50:02     Guadalajara: reanálisis 2026-12-09 → 2026-12-20
-20:50:02     Sevilla: reanálisis 2026-12-09 → 2026-12-20
-20:50:03     Córdoba/Jaén: reanálisis 2026-12-09 → 2026-12-20
-20:50:03     Almería/Granada: reanálisis 2026-12-09 → 2026-12-20
-20:50:03     C. Valenciana: reanálisis 2026-12-09 → 2026-12-20
-20:50:04     Ciudad Real/Toledo: reanálisis 2026-12-09 → 2026-12-20
-20:50:04     Albacete/Cuenca FV: reanálisis 2026-12-09 → 2026-12-20
-20:50:06     Valladolid/Salamanca: reanálisis 2026-12-09 → 2026-12-20
-20:51:46     Murcia FV: reanálisis 2026-12-09 → 2026-12-20
-20:51:58     Alicante/Valencia FV: reanálisis 2026-12-09 → 2026-12-20
-20:51:58     Madrid FV: reanálisis 2026-12-09 → 2026-12-20
-20:52:00     Lleida: reanálisis 2026-12-09 → 2026-12-20
-20:54:07     Madrid: reanálisis 2026-12-09 → 2026-12-20
-20:54:13     Huelva: reanálisis 2026-12-09 → 2026-12-20
-20:55:01     Barcelona: reanálisis 2026-12-09 → 2026-12-20
-20:55:03     Valencia: reanálisis 2026-12-09 → 2026-12-20
-20:55:06     Sevilla ciudad: reanálisis 2026-12-09 → 2026-12-20
-20:56:05     Alicante: reanálisis 2026-12-09 → 2026-12-20
-20:56:05     Murcia ciudad: reanálisis 2026-12-09 → 2026-12-20
-20:56:06     Zaragoza: reanálisis 2026-12-09 → 2026-12-20
-20:56:06     Bilbao: reanálisis 2026-12-09 → 2026-12-20
-20:56:24     ! Zaragoza FV (reanálisis): <urlopen error _ssl.c:994: The handshake operation timed out>
-20:56:35     A Coruña: reanálisis 2026-12-09 → 2026-12-20
-20:56:35     Valladolid: reanálisis 2026-12-09 → 2026-12-20
-20:56:39     Duero: reanálisis 2026-12-09 → 2026-12-20
-20:56:39     Miño-Sil: reanálisis 2026-12-09 → 2026-12-20
-20:57:12     Málaga: reanálisis 2026-12-09 → 2026-12-20
-20:57:33     Tajo: reanálisis 2026-12-09 → 2026-12-20
-20:57:33     Pirineo: reanálisis 2026-12-09 → 2026-12-20
-20:57:33     Guadalquivir/Guadiana: reanálisis 2026-12-09 → 2026-12-20
-20:57:33     PT Minho (Viana/Arga): reanálisis 2026-12-09 → 2026-12-20
-20:57:33     Ebro: reanálisis 2026-12-09 → 2026-12-20
-20:57:34     PT Trás-os-Montes: reanálisis 2026-12-09 → 2026-12-20
-20:57:34     PT Beira (Caramulo/Montemuro): reanálisis 2026-12-09 → 2026-12-20
-20:57:44     PT Sul (Alentejo/Algarve): reanálisis 2026-12-09 → 2026-12-20
-20:57:45     PT Alentejo FV: reanálisis 2026-12-09 → 2026-12-20
-20:57:47     PT Algarve FV: reanálisis 2026-12-09 → 2026-12-20
-20:58:23     PT Centro interior FV: reanálisis 2026-12-09 → 2026-12-20
-20:58:25     Lisboa: reanálisis 2026-12-09 → 2026-12-20
-20:58:25     Porto: reanálisis 2026-12-09 → 2026-12-20
-20:58:27     Faro: reanálisis 2026-12-09 → 2026-12-20
-20:59:45     PT Oeste/Leiria: reanálisis 2026-12-09 → 2026-12-20
-21:02:01     PT Ribatejo FV: reanálisis 2026-12-09 → 2026-12-20
-21:02:02     puntos con previsión: 66 de 66
-21:02:02     OK · previsión de varios modelos en 46 puntos (6 modelos)
-21:02:02  == Consolidación ==
-21:02:10     índices meteo Portugal: 2185 días
-21:02:10     índices meteo: 2185 días
-21:02:10     dataset_diario.csv: 2187 días · 2183 completos (precio + meteo + gas + demanda)
-21:02:10     generado     2026-12-26T21:02:10
-21:02:10     precios      ['2021-01-01', '2026-12-27', 2187]
-21:02:10     demanda      ['2021-01-01', '2026-12-23', 2183]
-21:02:10     generacion   ['2021-01-01', '2026-12-23', 2183]
-21:02:10     gas          ['2021-01-01', '2026-12-27', 2187]
-21:02:10     hidraulica   ['2021-01', '2026-11', 71]
-21:02:10     meteo        ['2021-01-01', '2026-12-25', 2185]
-21:02:10     dias_completos 2183
-21:02:10  == Modelo ==
-21:02:10     1818 días históricos utilizables como análogos
-21:02:11     previsiones verificadas: 2240 filas (441 con el real ya publicado al emitir, excluidas) · ensanche por horizonte: D+1 ×3.0, D+2 ×1.816, D+3 ×2.342, D+4 ×2.403, D+5 ×2.38
-21:02:11     sesgo por tramo de viento (poco / mucho): madrugada -0.150/-0.150, subida -0.150/-0.150, valle_solar -0.150/+0.023, sostenido -0.150/-0.130, pico -0.150/-0.150, cierre -0.150/-0.150 · umbral ≈ 4796 MW
-21:02:11     la previsión de 2026-12-26 ya está congelada; no se re-emite (usa --forzar para rehacerla)
-21:02:11     2026-12-27 D+1: P50   95.9 €/MWh  [-24–192]  medio  · riesgo precio cero  · real 55.5
-21:02:11     2026-12-28 D+2: P50  133.2 €/MWh  [48–159]  medio
-21:02:11     2026-12-29 D+3: P50  147.6 €/MWh  [69–175]  medio
-21:02:11     2026-12-30 D+4: P50  152.4 €/MWh  [88–173]  caro
-21:02:11     2026-12-31 D+5: P50  109.8 €/MWh  [28–156]  medio  · riesgo precio cero
-21:02:11     sombra (recalculada) D+1: error 22.0 frente a 23.4 del previsor (288 franjas)
-21:02:11     sombra (recalculada) D+2: error 22.6 frente a 26.2 del previsor (288 franjas)
-21:02:11     sombra (recalculada) D+3: error 23.8 frente a 26.8 del previsor (288 franjas)
-21:02:11     sombra (recalculada) D+4: error 26.3 frente a 30.9 del previsor (288 franjas)
-21:02:11     sombra (recalculada) D+5: error 27.5 frente a 35.7 del previsor (288 franjas)
-21:02:11     sombra (en tiempo real) D+1: error 28.8 frente a 22.7 del previsor (108 franjas)
-21:02:11     sombra (en tiempo real) D+2: error 34.3 frente a 32.8 del previsor (102 franjas)
-21:02:11     sombra (en tiempo real) D+3: error 37.5 frente a 35.9 del previsor (96 franjas)
-21:02:11     sombra (en tiempo real) D+4: error 35.2 frente a 36.0 del previsor (90 franjas)
-21:02:11     sombra (en tiempo real) D+5: error 41.6 frente a 43.2 del previsor (84 franjas)
-21:03:56     sombra solar: índice mezcla en 2185 días · 1818 análogos · pot. efectiva FV 34332 MW
-21:03:56     sombra + solar (recalculada) D+1: error 20.9 (sombra 21.8, previsor 22.9; 312 franjas)
-21:03:56     sombra + solar (recalculada) D+2: error 22.0 (sombra 22.6, previsor 26.1; 312 franjas)
-21:03:56     sombra + solar (recalculada) D+3: error 23.7 (sombra 23.7, previsor 26.9; 312 franjas)
-21:03:56     sombra + solar (recalculada) D+4: error 25.4 (sombra 25.4, previsor 29.8; 312 franjas)
-21:03:56     sombra + solar (recalculada) D+5: error 26.5 (sombra 26.4, previsor 34.8; 312 franjas)
-21:03:56     sombra + solar (en tiempo real) D+1: error 31.3 (sombra 31.5, previsor 24.6; 84 franjas)
-21:03:56     sombra + solar (en tiempo real) D+2: error 36.7 (sombra 38.0, previsor 35.1; 78 franjas)
-21:03:56     sombra + solar (en tiempo real) D+3: error 41.1 (sombra 42.5, previsor 38.6; 72 franjas)
-21:03:56     sombra + solar (en tiempo real) D+4: error 41.6 (sombra 42.8, previsor 42.9; 66 franjas)
-21:03:56     sombra + solar (en tiempo real) D+5: error 51.8 (sombra 52.8, previsor 51.1; 60 franjas)
-21:03:56     ! VIGILANCIA (resultados): Solo el 20 % de los precios reales de los últimos 5 días cayó dentro de la horquilla (objetivo 80 %).
-21:03:56     ! VIGILANCIA (resultados): Error medio de los días 12-25 a 12-27 de 72 €/MWh, frente a 25 de los 60 días anteriores.
-21:03:56     previsor_datos.js actualizado (362 kB)
-21:03:56     consulta_datos.js actualizado (597 kB · 2187 días reales, 75 con previsión)
-21:03:56  Terminado en 25.0 min
+19:14:23  Actualización diaria · 2026-12-27 · carpeta: /home/runner/work/previsor-precios-omie/previsor-precios-omie
+19:14:23  == OMIE · precios del mercado diario ==
+19:14:23     ya en disco: 2187 días
+19:14:25     listado diario: 1458 ficheros
+19:14:25     días pendientes: 1
+19:14:26     OK · 2188 días (2021-01-01 → 2026-12-28)
+19:14:26     cuartohorarios: 134 días
+19:14:26  == REE · demanda horaria ==
+19:14:28     2026-12 ok
+19:14:29     OK · 2183 días
+19:14:29  == REE · generación diaria por tecnología ==
+19:14:35     2026 ok
+19:14:35     OK · 2183 días · 15 tecnologías
+19:14:35  == REE · reservas de embalses y producible hidráulico ==
+19:14:41     OK · 71 meses
+19:14:41  == MIBGAS · gas day-ahead (GDAES_D+1) ==
+19:14:42     2025: 366 sesiones
+19:14:43     2026: 366 sesiones
+19:14:43     OK · 2188 días · último 2026-12-28 = 66.42 €/MWh
+19:14:43  == Sendeco2 · CO2 (EUA) diario ==
+19:14:45     2025: 256 sesiones
+19:14:46     2026: 254 sesiones
+19:14:47     OK · 1535 sesiones · último 2026-12-24 = 86.78 €/t
+19:14:47  == ENTSO-E · Francia, Portugal e interconexiones ==
+19:15:04     precio Francia: 1093 días (último 2026-12-28)
+19:15:25     demanda Francia: 1090 días (último 2026-12-26)
+19:16:17     intercambio ES→FR: 1089 días (último 2026-12-26)
+19:16:36     demanda prevista D+1 (REE): 1093 días (último 2026-12-28)
+19:16:56     demanda Portugal: 1091 días (último 2026-12-26)
+19:17:19     eólica Portugal: 1091 días (último 2026-12-26)
+19:17:41     solar Portugal: 1091 días (último 2026-12-26)
+19:18:30     intercambio ES→PT: 1091 días (último 2026-12-26)
+19:18:57     capacidad ES→FR día siguiente: 1093 días (último 2026-12-28)
+19:19:16     capacidad FR→ES día siguiente: 1093 días (último 2026-12-28)
+19:20:38     capacidad ES→FR semanal: 0 días
+19:22:02     capacidad FR→ES semanal: 0 días
+19:22:20     capacidad ES→PT día siguiente: 1093 días (último 2026-12-28)
+19:22:44     capacidad PT→ES día siguiente: 1093 días (último 2026-12-28)
+19:23:22     nuclear indisponible: 1106 días, 396 mensajes · próximos días: 12-27 1.0 GW, 12-28 0.0 GW, 12-29 0.0 GW, 12-30 0.0 GW, 12-31 0.0 GW, 01-01 0.0 GW
+19:23:23  == Open-Meteo · meteo horaria por punto ==
+19:23:28     66 puntos · 0 con histórico pendiente · pausa 110 s entre descargas (≈ 0 min)
+19:23:28     Galicia W (Coruña int.): reanálisis 2026-12-10 → 2026-12-21
+19:23:28     Galicia N (Xistral): reanálisis 2026-12-10 → 2026-12-21
+19:23:28     Galicia S (Ourense/Lugo): reanálisis 2026-12-10 → 2026-12-21
+19:23:28     Asturias: reanálisis 2026-12-10 → 2026-12-21
+19:23:29     Burgos (Páramos): reanálisis 2026-12-10 → 2026-12-21
+19:23:29     Soria: reanálisis 2026-12-10 → 2026-12-21
+19:23:29     límite de peticiones alcanzado; espero 2 min…
+19:23:30     Zamora/León: reanálisis 2026-12-10 → 2026-12-21
+19:23:30     Palencia/Valladolid: reanálisis 2026-12-10 → 2026-12-21
+19:23:30     Zaragoza (Ebro/Moncayo): reanálisis 2026-12-10 → 2026-12-21
+19:23:30     Teruel: reanálisis 2026-12-10 → 2026-12-21
+19:23:31     Huesca: reanálisis 2026-12-10 → 2026-12-21
+19:23:31     Navarra: reanálisis 2026-12-10 → 2026-12-21
+19:23:33     La Rioja: reanálisis 2026-12-10 → 2026-12-21
+19:23:34     Albacete: reanálisis 2026-12-10 → 2026-12-21
+19:23:34     Cataluña (Terra Alta): reanálisis 2026-12-10 → 2026-12-21
+19:23:34     Cuenca: reanálisis 2026-12-10 → 2026-12-21
+19:23:34     Guadalajara: reanálisis 2026-12-10 → 2026-12-21
+19:23:34     C. Valenciana: reanálisis 2026-12-10 → 2026-12-21
+19:23:37     Murcia: reanálisis 2026-12-10 → 2026-12-21
+19:25:13     Cantabria/País Vasco: reanálisis 2026-12-10 → 2026-12-21
+19:25:14     Badajoz: reanálisis 2026-12-10 → 2026-12-21
+19:25:16     Cáceres: reanálisis 2026-12-10 → 2026-12-21
+19:25:30     Sevilla: reanálisis 2026-12-10 → 2026-12-21
+19:25:32     Córdoba/Jaén: reanálisis 2026-12-10 → 2026-12-21
+19:25:34     Almería/Granada: reanálisis 2026-12-10 → 2026-12-21
+19:25:35     Huelva: reanálisis 2026-12-10 → 2026-12-21
+19:25:40     Almería: reanálisis 2026-12-10 → 2026-12-21
+19:25:40     Málaga/Granada: reanálisis 2026-12-10 → 2026-12-21
+19:25:42     Ciudad Real/Toledo: reanálisis 2026-12-10 → 2026-12-21
+19:25:42     Albacete/Cuenca FV: reanálisis 2026-12-10 → 2026-12-21
+19:26:52     Zaragoza FV: reanálisis 2026-12-10 → 2026-12-21
+19:26:54     Valladolid/Salamanca: reanálisis 2026-12-10 → 2026-12-21
+19:26:56     Murcia FV: reanálisis 2026-12-10 → 2026-12-21
+19:26:57     Alicante/Valencia FV: reanálisis 2026-12-10 → 2026-12-21
+19:26:59     Madrid FV: reanálisis 2026-12-10 → 2026-12-21
+19:27:09     Lleida: reanálisis 2026-12-10 → 2026-12-21
+19:27:11     Madrid: reanálisis 2026-12-10 → 2026-12-21
+19:27:12     Barcelona: reanálisis 2026-12-10 → 2026-12-21
+19:27:13     Valencia: reanálisis 2026-12-10 → 2026-12-21
+19:27:14     Sevilla ciudad: reanálisis 2026-12-10 → 2026-12-21
+19:27:16     Málaga: reanálisis 2026-12-10 → 2026-12-21
+19:27:17     Alicante: reanálisis 2026-12-10 → 2026-12-21
+19:27:17     Murcia ciudad: reanálisis 2026-12-10 → 2026-12-21
+19:27:17     Bilbao: reanálisis 2026-12-10 → 2026-12-21
+19:27:18     Zaragoza: reanálisis 2026-12-10 → 2026-12-21
+19:27:45     Cádiz (Tarifa): reanálisis 2026-12-10 → 2026-12-21
+19:27:46     A Coruña: reanálisis 2026-12-10 → 2026-12-21
+19:27:46     Valladolid: reanálisis 2026-12-10 → 2026-12-21
+19:27:47     Miño-Sil: reanálisis 2026-12-10 → 2026-12-21
+19:27:47     Duero: reanálisis 2026-12-10 → 2026-12-21
+19:27:48     Tajo: reanálisis 2026-12-10 → 2026-12-21
+19:27:48     Ebro: reanálisis 2026-12-10 → 2026-12-21
+19:27:50     Guadalquivir/Guadiana: reanálisis 2026-12-10 → 2026-12-21
+19:27:50     Pirineo: reanálisis 2026-12-10 → 2026-12-21
+19:27:51     PT Trás-os-Montes: reanálisis 2026-12-10 → 2026-12-21
+19:27:51     PT Minho (Viana/Arga): reanálisis 2026-12-10 → 2026-12-21
+19:27:52     PT Beira (Caramulo/Montemuro): reanálisis 2026-12-10 → 2026-12-21
+19:27:52     PT Oeste/Leiria: reanálisis 2026-12-10 → 2026-12-21
+19:27:54     PT Alentejo FV: reanálisis 2026-12-10 → 2026-12-21
+19:28:34     PT Algarve FV: reanálisis 2026-12-10 → 2026-12-21
+19:28:35     PT Ribatejo FV: reanálisis 2026-12-10 → 2026-12-21
+19:28:37     PT Centro interior FV: reanálisis 2026-12-10 → 2026-12-21
+19:28:39     Lisboa: reanálisis 2026-12-10 → 2026-12-21
+19:28:40     Porto: reanálisis 2026-12-10 → 2026-12-21
+19:29:57     PT Sul (Alentejo/Algarve): reanálisis 2026-12-10 → 2026-12-21
+19:30:44     Faro: reanálisis 2026-12-10 → 2026-12-21
+19:30:45     puntos con previsión: 66 de 66
+19:30:45     OK · previsión de varios modelos en 46 puntos (6 modelos)
+19:30:45  == Consolidación ==
+19:30:54     índices meteo Portugal: 2186 días
+19:30:54     índices meteo: 2186 días
+19:30:54     dataset_diario.csv: 2188 días · 2183 completos (precio + meteo + gas + demanda)
+19:30:54     generado     2026-12-27T19:30:54
+19:30:54     precios      ['2021-01-01', '2026-12-28', 2188]
+19:30:54     demanda      ['2021-01-01', '2026-12-23', 2183]
+19:30:54     generacion   ['2021-01-01', '2026-12-23', 2183]
+19:30:54     gas          ['2021-01-01', '2026-12-28', 2188]
+19:30:54     hidraulica   ['2021-01', '2026-11', 71]
+19:30:54     meteo        ['2021-01-01', '2026-12-26', 2186]
+19:30:54     dias_completos 2183
+19:30:55  == Modelo ==
+19:30:55     1818 días históricos utilizables como análogos
+19:30:55     previsiones verificadas: 2268 filas (441 con el real ya publicado al emitir, excluidas) · ensanche por horizonte: D+1 ×2.859, D+2 ×2.017, D+3 ×2.342, D+4 ×2.669, D+5 ×2.876
+19:30:55     sesgo por tramo de viento (poco / mucho): madrugada -0.150/-0.150, subida -0.150/-0.150, valle_solar -0.150/-0.150, sostenido -0.150/-0.150, pico -0.150/-0.150, cierre -0.150/-0.150 · umbral ≈ 5081 MW
+19:30:55     corrección meteo previsión→reanálisis: eólica ×0.94, solar ×1.07 (30 días)
+19:30:55     sesgo reciente: acotado a ±0.15
+19:30:55     gas 66.42 €/MWh (2026-12-28) · nuclear 6091 MW (2026-12-23) · embalses 48.0 % · pot. efectiva eól 41530 / FV 42832 MW · nivel demanda ×1.022
+19:30:55     demanda 2026-12-28: REE 28637 MW (modelo 31263 MW)
+19:30:56     nuclear prevista: 12-28 6091 MW, 12-29 6091 MW, 12-30 6091 MW, 12-31 6091 MW, 01-01 6091 MW (último real 6091 MW del 2026-12-23, corregido con las paradas anunciadas)
+19:30:56     meteo: media de varios modelos en 2 días (2026-12-31, 2027-01-01)
+19:30:56     previsión congelada: prevision_2026-12-27.json (5 días)
+19:30:56     2026-12-28 D+1: P50  148.7 €/MWh  [-7–206]  medio  · riesgo precio cero  · real 69.9
+19:30:56     2026-12-29 D+2: P50  186.3 €/MWh  [152–213]  caro
+19:30:56     2026-12-30 D+3: P50  202.0 €/MWh  [164–215]  caro
+19:30:56     2026-12-31 D+4: P50   93.2 €/MWh  [47–137]  medio  · riesgo precio cero
+19:30:56     2027-01-01 D+5: P50   67.4 €/MWh  [25–143]  medio  · riesgo precio cero
+19:30:57     modelo en sombra: 1 previsiones congeladas (0 recalculadas de días anteriores)
+19:30:57     sombra (recalculada) D+1: error 22.0 frente a 23.4 del previsor (288 franjas)
+19:30:57     sombra (recalculada) D+2: error 22.6 frente a 26.2 del previsor (288 franjas)
+19:30:57     sombra (recalculada) D+3: error 23.8 frente a 26.8 del previsor (288 franjas)
+19:30:57     sombra (recalculada) D+4: error 26.3 frente a 30.9 del previsor (288 franjas)
+19:30:57     sombra (recalculada) D+5: error 27.5 frente a 35.7 del previsor (288 franjas)
+19:30:57     sombra (en tiempo real) D+1: error 28.8 frente a 22.7 del previsor (108 franjas)
+19:30:57     sombra (en tiempo real) D+2: error 37.2 frente a 34.4 del previsor (108 franjas)
+19:30:57     sombra (en tiempo real) D+3: error 40.4 frente a 39.6 del previsor (102 franjas)
+19:30:57     sombra (en tiempo real) D+4: error 38.9 frente a 40.2 del previsor (96 franjas)
+19:30:57     sombra (en tiempo real) D+5: error 45.6 frente a 47.7 del previsor (90 franjas)
+19:32:45     sombra solar: índice mezcla en 2186 días · 1818 análogos · pot. efectiva FV 34305 MW
+19:32:46     sombra solar: 1 previsiones congeladas (0 recalculadas de días anteriores)
+19:32:46     sombra + solar (recalculada) D+1: error 20.9 (sombra 21.8, previsor 22.9; 312 franjas)
+19:32:46     sombra + solar (recalculada) D+2: error 22.0 (sombra 22.6, previsor 26.1; 312 franjas)
+19:32:46     sombra + solar (recalculada) D+3: error 23.7 (sombra 23.7, previsor 26.9; 312 franjas)
+19:32:46     sombra + solar (recalculada) D+4: error 25.4 (sombra 25.4, previsor 29.8; 312 franjas)
+19:32:46     sombra + solar (recalculada) D+5: error 26.5 (sombra 26.4, previsor 34.8; 312 franjas)
+19:32:46     sombra + solar (en tiempo real) D+1: error 31.3 (sombra 31.5, previsor 24.6; 84 franjas)
+19:32:46     sombra + solar (en tiempo real) D+2: error 40.5 (sombra 41.5, previsor 37.0; 84 franjas)
+19:32:46     sombra + solar (en tiempo real) D+3: error 44.6 (sombra 45.9, previsor 43.3; 78 franjas)
+19:32:46     sombra + solar (en tiempo real) D+4: error 46.1 (sombra 47.2, previsor 47.9; 72 franjas)
+19:32:46     sombra + solar (en tiempo real) D+5: error 56.3 (sombra 57.1, previsor 56.5; 66 franjas)
+19:32:46     ! VIGILANCIA (resultados): Solo el 10 % de los precios reales de los últimos 5 días cayó dentro de la horquilla (objetivo 80 %).
+19:32:46     ! VIGILANCIA (resultados): Error medio de los días 12-26 a 12-28 de 81 €/MWh, frente a 26 de los 60 días anteriores.
+19:32:46     vigilancia: aviso enviado al móvil
+19:32:46     previsor_datos.js actualizado (367 kB)
+19:32:46     consulta_datos.js actualizado (601 kB · 2188 días reales, 76 con previsión)
+19:32:46  Terminado en 18.4 min
