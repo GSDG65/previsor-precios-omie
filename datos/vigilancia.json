@@ -1,8 +1,13 @@
 {
- "generado": "2026-12-28T23:13:51+00:00",
- "fecha": "2026-12-28",
- "emitida": "2026-12-28",
+ "generado": "2026-12-29T00:35:58+00:00",
+ "fecha": "2026-12-29",
+ "emitida": "2026-12-29",
  "alarmas": [
+  {
+   "origen": "entradas",
+   "tipo": "precio",
+   "texto": "No hay precio de mañana ni en OMIE ni en ENTSO-E."
+  },
   {
    "origen": "resultados",
    "tipo": "cobertura",
@@ -23,5 +28,5 @@
   "error_60d": 26.7,
   "cobertura_5d_pct": 25
  },
- "avisado_movil": "2026-12-28"
+ "avisado_movil": "2026-12-29"
 }
