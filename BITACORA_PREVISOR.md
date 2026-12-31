@@ -4,7 +4,7 @@ Registro oficial de lo que está aplicado, decidido, descartado y pendiente. Lo 
 y lo actualiza el taller con cada cambio. La comunicación diaria (avisos, informes, propuestas, respuestas de Germán)
 va en el documento «Buzón del previsor OMIE»: https://claude.ai/artifact/LRXURj3ufypYv6su68Vm8m
 
-Última actualización: 2026-12-27 tarde (taller).
+Última actualización: 2026-12-31 (taller).
 
 ## 1. Quién trabaja en el previsor y cómo se coordina
 
@@ -13,6 +13,7 @@ va en el documento «Buzón del previsor OMIE»: https://claude.ai/artifact/LRXU
 | Taller (chat principal del previsor) | Cuando Germán lo abre | Investigar, probar y cambiar código con aprobación de Germán. Único sitio donde se modifica el repositorio. |
 | Vigilancia diaria (tarea programada) | 22:47 cada día | Solo lectura. Avisa si hay alarmas y lo anota en el Buzón. |
 | Revisión semanal (tarea programada) | Lunes 07:18 | Solo lectura. Informe de acierto y pendientes; lo anota en el Buzón. |
+| Lanzamiento de respaldo (tarea programada) | 14:10 cada día | Si GitHub no ha arrancado la ejecución del día, la lanza a mano (workflow_dispatch). No cambia nada más. |
 
 Reglas:
 1. Antes de empezar, cada parte lee esta bitácora y las entradas recientes del Buzón.
@@ -52,7 +53,8 @@ aprobación; explicaciones claras ("no me des estos sustos").
 
 | Fecha | Commit | Cambio | Por qué / resultado de la prueba |
 | --- | --- | --- | --- |
-| 2026-12-27 | (este) | Persistencia: D+2–D+5 se acercan un 15 % al último precio publicado (campo "persistencia" del JSON). Demanda de D+2–D+5 corregida con la de REE a D+1 (½ a D+2, ¼ a D+3–D+5; demanda_fuente «modelo ×k (REE D+1)») | Prueba de 18 meses: 13,3 → 12,4 €/MWh juntas (persistencia sola 12,6; demanda sola 13,1); publicadas 17-nov a 28-dic 26,6 → 23,0 con la persistencia. Se cambian con peso_persistencia y peso_demanda_ree |
+| 2026-12-31 | (este) | Si la ejecución arranca entre las 00:00 y las 05:59 se emite como del día anterior (HORA_CORTE_MADRUGADA en actualizacion_diaria.py; log «ejecución de madrugada…») | En fiestas GitHub retrasó ejecuciones hasta pasada la medianoche y se perdió la emisión del 30-dic |
+| 2026-12-27 | ff7d81c | Persistencia: D+2–D+5 se acercan un 15 % al último precio publicado (campo "persistencia" del JSON). Demanda de D+2–D+5 corregida con la de REE a D+1 (½ a D+2, ¼ a D+3–D+5; demanda_fuente «modelo ×k (REE D+1)») | Prueba de 18 meses: 13,3 → 12,4 €/MWh juntas (persistencia sola 12,6; demanda sola 13,1); publicadas 17-nov a 28-dic 26,6 → 23,0 con la persistencia. Se cambian con peso_persistencia y peso_demanda_ree |
 | 2026-12-26 | a56bf7b | Sesgo de calibración desactivado (se sigue calculando: sesgo_cal_calculado; el ensanche de la horquilla se mantiene). Análogos navideños desactivados | Calibración: prueba de 18 meses 14,0 → 13,3 €/MWh sin ella; publicadas 17-nov a 27-dic 25,4 → 22,7. Navidad: sus días de referencia son de años con gas a 28–35 €/MWh (hoy 63–70) y el 26–27 dic empeoró 13–35 €/MWh. Se reactivan con calibrar_sesgo / navidad_analogos en config_previsor.json |
 | 2026-12-24 | 06699eb | Precio de Francia como rasgo de los análogos; Navidad (24-dic a 6-ene) con análogos navideños de años anteriores; sesgo reciente acotado a ±0,15 y anulado si el último precio publicado se aleja más de 0,35×coste de la semana previa | Error D+2–D+5 jul-2025→dic-2026 13,9 → 13,3 €/MWh; D+2 12,0 → 10,7; Navidad 2025-26 15,7 → 13,5. 25-dic-2026: previsión 122 (antes 172–190), real 113. Se desactiva con francia_analogos / navidad_analogos / sesgo_reciente_max / sesgo_reciente_cambio en config_previsor.json |
 | 2026-12-23 | f86b081 | Demanda prevista por REE a D+1; Nochebuena y Nochevieja con demanda propia; tope del sesgo de calibración ±0,15 | Propuesto por la vigilancia diaria y aprobado por Germán. Error de demanda D+1 776 → 382 MW; 24-dic modelo 31,2 GW frente a REE 26,8 |

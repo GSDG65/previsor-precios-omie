@@ -26,7 +26,19 @@ from previsor_modelo import *
 import carga_historico as ch
 import previsor_sombra
 
-HOY = dt.date.today()
+# Fecha de la emisión (31-dic-2026). Si la ejecución arranca de madrugada (00:00 a 05:59, hora peninsular; el
+# workflow corre con TZ=Europe/Madrid) se emite como del día anterior: en las fiestas de 2026 GitHub retrasó
+# ejecuciones de las 13:45 hasta pasada la medianoche y se perdieron días (el 30-dic salió como del 31). A esa
+# hora la información es la misma que tendría una emisión de la tarde anterior (OMIE del día ya publicado, el
+# del siguiente todavía no). Si la previsión del día anterior ya existe, no se repite (sigue congelada).
+HORA_CORTE_MADRUGADA = 6
+
+def fecha_emision(ahora=None):
+    ahora = ahora or dt.datetime.now()
+    d = ahora.date()
+    return d - dt.timedelta(days=1) if ahora.hour < HORA_CORTE_MADRUGADA else d
+
+HOY = fecha_emision()
 
 def ahora_utc():
     """Marca de tiempo con su zona (UTC), para que el visor la muestre en hora peninsular sin ambigüedad."""
@@ -685,6 +697,8 @@ def main():
     args = [a.lower() for a in sys.argv[1:]]
     t0 = time.time()
     log(f"Actualización diaria · {HOY} · carpeta: {BASE}")
+    if HOY != dt.date.today():
+        log(f"   ejecución de madrugada ({dt.datetime.now():%H:%M}): se emite como del {HOY}")
 
     futuro, analisis = {}, {}
     if "--sin-descarga" not in args:
