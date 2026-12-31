@@ -1,22 +1,16 @@
 {
- "generado": "2026-12-30T23:49:49+00:00",
+ "generado": "2026-12-31T13:31:12+00:00",
  "fecha": "2026-12-31",
  "emitida": "2026-12-31",
- "alarmas": [
-  {
-   "origen": "entradas",
-   "tipo": "precio",
-   "texto": "No hay precio de mañana ni en OMIE ni en ENTSO-E."
-  }
- ],
+ "alarmas": [],
  "metricas": {
   "dias": [
-   "2026-12-29",
-   "2026-12-31"
+   "2026-12-30",
+   "2027-01-01"
   ],
-  "error_3d": 30.1,
-  "error_60d": 29.4,
-  "cobertura_5d_pct": 50
+  "error_3d": 32.6,
+  "error_60d": 29.5,
+  "cobertura_5d_pct": 68
  },
  "avisado_movil": "2026-12-31"
 }
