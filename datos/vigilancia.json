@@ -1,14 +1,8 @@
 {
- "generado": "2027-01-01T13:35:11+00:00",
+ "generado": "2027-01-01T20:52:00+00:00",
  "fecha": "2027-01-01",
  "emitida": "2027-01-01",
- "alarmas": [
-  {
-   "origen": "entradas",
-   "tipo": "precio",
-   "texto": "El precio de mañana se ha tomado del respaldo de ENTSO-E (OMIE no lo tenía publicado)."
-  }
- ],
+ "alarmas": [],
  "metricas": {
   "dias": [
    "2026-12-31",
