@@ -1,16 +1,22 @@
 {
- "generado": "2026-12-31T21:49:16+00:00",
- "fecha": "2026-12-31",
- "emitida": "2026-12-31",
- "alarmas": [],
+ "generado": "2027-01-01T13:35:11+00:00",
+ "fecha": "2027-01-01",
+ "emitida": "2027-01-01",
+ "alarmas": [
+  {
+   "origen": "entradas",
+   "tipo": "precio",
+   "texto": "El precio de mañana se ha tomado del respaldo de ENTSO-E (OMIE no lo tenía publicado)."
+  }
+ ],
  "metricas": {
   "dias": [
-   "2026-12-30",
-   "2027-01-01"
+   "2026-12-31",
+   "2027-01-02"
   ],
-  "error_3d": 32.6,
-  "error_60d": 29.5,
-  "cobertura_5d_pct": 68
+  "error_3d": 33.4,
+  "error_60d": 29.1,
+  "cobertura_5d_pct": 83
  },
- "avisado_movil": "2026-12-31"
+ "avisado_movil": "2027-01-01"
 }
